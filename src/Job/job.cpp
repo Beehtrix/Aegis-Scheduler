@@ -15,7 +15,12 @@ Job::Job(int id,
       requested_cpus_(requested_cpus),
       requested_memory_(requested_memory),
       priority_(priority),
-      state_(JobState::IDLE) {}
+      state_(JobState::IDLE),
+      pid_(-1),
+      assigned_node_id_(-1),
+      start_time_(),
+      end_time_(),
+      exit_code_(-1) {}
 
 int Job::get_id() const {
     return id_;
@@ -47,6 +52,47 @@ int Job::get_priority() const {
 
 JobState Job::get_state() const {
     return state_;
+}
+
+pid_t Job::get_pid() const {
+    return pid_;
+}
+
+int Job::get_assigned_node_id() const {
+    return assigned_node_id_;
+}
+
+int Job::get_exit_code() const {
+    return exit_code_;
+}
+
+int64_t Job::get_elapsed_time_ms() const {
+    if (start_time_ == std::chrono::system_clock::time_point()) {
+        return 0;
+    }
+    auto end = (end_time_ == std::chrono::system_clock::time_point()) 
+               ? std::chrono::system_clock::now() 
+               : end_time_;
+    return std::chrono::duration_cast<std::chrono::milliseconds>(end - start_time_).count();
+}
+
+void Job::record_launch(pid_t pid, int node_id) {
+    pid_ = pid;
+    assigned_node_id_ = node_id;
+    start_time_ = std::chrono::system_clock::now();
+    mark_running();
+}
+
+void Job::record_completion(int exit_code) {
+    exit_code_ = exit_code;
+    end_time_ = std::chrono::system_clock::now();
+    mark_completed();
+}
+
+void Job::record_failure(int exit_code) {
+    exit_code_ = exit_code;
+    end_time_ = std::chrono::system_clock::now();
+    mark_failed();
 }
 
 bool Job::transition_to(JobState new_state) {

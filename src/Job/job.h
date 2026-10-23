@@ -3,7 +3,20 @@
 #include "job_state.h"
 #include <string>
 #include <vector>
+#include <chrono>
+#include <sys/types.h>
 
+/**
+ * @brief Represents a compute job and its lifecycle/execution state.
+ * 
+ * In addition to workload specification and resource requests,
+ * Job tracks runtime accounting metadata (similar to Slurm job records
+ * and HTCondor Job ClassAd attributes):
+ * - Assigned process ID (PID)
+ * - Assigned compute node ID
+ * - Start and completion timestamps
+ * - Process exit code
+ */
 class Job
 {
 private:
@@ -18,6 +31,13 @@ private:
     int priority_;
 
     JobState state_;
+
+    // Execution & accounting metadata
+    pid_t pid_;
+    int assigned_node_id_;
+    std::chrono::system_clock::time_point start_time_;
+    std::chrono::system_clock::time_point end_time_;
+    int exit_code_;
 
 public:
     Job(int id,
@@ -39,6 +59,17 @@ public:
     int get_priority() const;
 
     JobState get_state() const;
+
+    // Execution metadata getters
+    pid_t get_pid() const;
+    int get_assigned_node_id() const;
+    int get_exit_code() const;
+    int64_t get_elapsed_time_ms() const;
+
+    // Execution accounting hooks
+    void record_launch(pid_t pid, int node_id);
+    void record_completion(int exit_code);
+    void record_failure(int exit_code);
 
     // Lifecycle state transitions
     bool transition_to(JobState new_state);
