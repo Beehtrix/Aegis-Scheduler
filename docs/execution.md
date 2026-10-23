@@ -4,7 +4,7 @@
 
 Scheduling decides **when and where** work should run.
 
-Execution is responsible for actually launching the operating system process, tracking its termination status, transitioning the job's lifecycle state, and returning allocated resources to the compute node.
+Execution is responsible for actually launching the operating system process non-blockingly, recording launch accounting metadata, and handing off the active process to the monitoring layer.
 
 ---
 
@@ -20,10 +20,17 @@ Execution is responsible for actually launching the operating system process, tr
                       │
                   fork() & execvp()
                       │
-                      ▼
-                  OS Process
-                      │
-                  waitpid()
+         ┌────────────┴────────────┐
+         │ (Child)                 │ (Parent)
+         ▼                         ▼
+     OS Process           Record Launch Metadata
+    (executes task)       (PID, Start Time, Node ID)
+         │                         │
+         │                         ▼
+         │                    JobMonitor
+         │                 (waitpid WNOHANG)
+         │                         │
+         └────────► Exit ◄─────────┘
                       │
              ┌────────┴────────┐
              ▼                 ▼
@@ -39,14 +46,15 @@ Execution is responsible for actually launching the operating system process, tr
 
 ---
 
-## 3. V0 Execution Engine (`Executor`)
+## 3. Execution Engine (`Executor`)
 
-The `Executor` handles process execution locally using standard POSIX systems calls:
+The `Executor` handles process launching using standard POSIX system calls:
 
 1. **Argument Vector Assembly**: Builds standard `char* const argv[]` from the job's executable and argument list.
-2. **Process Spawning**: Calls `fork()`. The child process executes `execvp()`, falling back to `_exit(127)` on execution failure.
-3. **Status Monitoring**: The parent process waits for process completion via `waitpid()`.
-4. **Lifecycle State Transition**:
-   * Clean exit (`exit_code == 0`) transitions the job to `JobState::COMPLETED`.
-   * Non-zero exit code or signal termination transitions the job to `JobState::FAILED`.
-5. **Resource Reclamation**: Automatically releases allocated CPUs and memory back to the node (`node->release(*job)`), ensuring resources are not leaked regardless of execution success or failure.
+2. **Asynchronous Spawning**: Calls `fork()`. The child process executes `execvp()`, calling `_exit(127)` on execution failure.
+3. **Launch Accounting**: The parent process immediately registers runtime metadata:
+   - Sets process ID (`pid`).
+   - Sets assigned node identifier (`assigned_node_id`).
+   - Captures high-resolution start timestamp.
+   - Transitions job lifecycle state to `RUNNING`.
+4. **Non-blocking Return**: Returns a `LaunchResult` immediately to allow concurrent multi-job execution without stalling the scheduler.

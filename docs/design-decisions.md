@@ -114,12 +114,24 @@ Allows compute nodes to manage multiple consumable dimensions (CPUs, Memory, fut
 
 ---
 
-## Decision 010 — POSIX process execution and automatic resource reclamation
+## Decision 010 — POSIX process execution and launch accounting
 
 **Decision**
 
-The execution engine uses fork/execvp and synchronously monitors process termination via waitpid, immediately reclaiming node allocations upon job completion or failure.
+Workloads are launched as operating system child processes using fork and execvp, capturing the process ID, start timestamp, and assigned node in the Job record.
 
 **Reason**
 
-Provides realistic OS-level workload execution for V0 while preventing resource leaks across job lifecycles.
+Enables true operating-system process execution and accounting without coupling execution to simulation or in-process mocks.
+
+---
+
+## Decision 011 — Asynchronous workload monitoring and non-blocking reaping
+
+**Decision**
+
+Job execution is decoupled from monitoring. The executor launches processes non-blockingly, and a dedicated JobMonitor polls running processes using waitpid with WNOHANG, harvesting exit codes and automatically reclaiming node resources upon completion.
+
+**Reason**
+
+A synchronous wait loop stalls the scheduler and prevents multiple jobs from executing concurrently across cluster nodes. Non-blocking monitoring enables true parallel workload scheduling and timely resource reclamation.
