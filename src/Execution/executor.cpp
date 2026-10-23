@@ -5,13 +5,16 @@
 #include <sstream>
 #include <cstring>
 
-ExecutionResult Executor::execute(const Allocation& allocation) {
-    return execute(allocation.job, allocation.node);
+LaunchResult Executor::launch(const Allocation& allocation) {
+    return launch(allocation.job, allocation.node);
 }
 
-ExecutionResult Executor::execute(std::shared_ptr<Job> job, std::shared_ptr<Node> node) {
+LaunchResult Executor::launch(std::shared_ptr<Job> job, std::shared_ptr<Node> node) {
     if (!job) {
-        return ExecutionResult{false, -1, "Invalid job pointer"};
+        return LaunchResult{false, -1, "Invalid job pointer"};
+    }
+    if (!node) {
+        return LaunchResult{false, -1, "Invalid node pointer"};
     }
 
     // Prepare argument array for execvp
@@ -25,25 +28,38 @@ ExecutionResult Executor::execute(std::shared_ptr<Job> job, std::shared_ptr<Node
     pid_t pid = fork();
 
     if (pid < 0) {
-        // Fork failure
-        job->mark_failed();
-        if (node) {
-            node->release(*job);
-        }
-        return ExecutionResult{false, -1, "Failed to fork child process: " + std::string(strerror(errno))};
+        job->record_failure(-1);
+        node->release(*job);
+        return LaunchResult{false, -1, "Failed to fork child process: " + std::string(strerror(errno))};
     }
 
     if (pid == 0) {
         // Child process: execute the workload
         execvp(argv[0], const_cast<char* const*>(argv.data()));
-        // If execvp returns, it encountered an error (e.g. file not found, permission denied)
         _exit(127);
     }
 
-    // Parent process: monitor child execution
+    // Parent process: record launch accounting without blocking
+    job->record_launch(pid, node->get_id());
+
+    std::ostringstream msg;
+    msg << "Process successfully spawned with PID " << pid;
+    return LaunchResult{true, pid, msg.str()};
+}
+
+ExecutionResult Executor::execute(const Allocation& allocation) {
+    return execute(allocation.job, allocation.node);
+}
+
+ExecutionResult Executor::execute(std::shared_ptr<Job> job, std::shared_ptr<Node> node) {
+    LaunchResult launch_res = launch(job, node);
+    if (!launch_res.success) {
+        return ExecutionResult{false, -1, launch_res.message};
+    }
+
     int status = 0;
-    if (waitpid(pid, &status, 0) < 0) {
-        job->mark_failed();
+    if (waitpid(launch_res.pid, &status, 0) < 0) {
+        job->record_failure(-1);
         if (node) {
             node->release(*job);
         }
@@ -58,26 +74,25 @@ ExecutionResult Executor::execute(std::shared_ptr<Job> job, std::shared_ptr<Node
         exit_code = WEXITSTATUS(status);
         if (exit_code == 0) {
             success = true;
-            job->mark_completed();
+            job->record_completion(exit_code);
             msg << "Process exited successfully (exit code 0)";
         } else {
             success = false;
-            job->mark_failed();
+            job->record_failure(exit_code);
             msg << "Process failed with non-zero exit code: " << exit_code;
         }
     } else if (WIFSIGNALED(status)) {
         int sig = WTERMSIG(status);
         success = false;
         exit_code = 128 + sig;
-        job->mark_failed();
+        job->record_failure(exit_code);
         msg << "Process terminated by signal: " << sig;
     } else {
         success = false;
-        job->mark_failed();
+        job->record_failure(-1);
         msg << "Process terminated abnormally";
     }
 
-    // Invariant: Reclaim allocated resources on the node upon job completion or failure
     if (node) {
         node->release(*job);
     }

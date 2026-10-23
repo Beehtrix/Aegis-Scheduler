@@ -7,7 +7,16 @@
 #include <memory>
 
 /**
- * @brief Represents the outcome of an execution attempt.
+ * @brief Represents the outcome of an asynchronous launch attempt.
+ */
+struct LaunchResult {
+    bool success;
+    pid_t pid;
+    std::string message;
+};
+
+/**
+ * @brief Represents the outcome of a completed execution.
  */
 struct ExecutionResult {
     bool success;
@@ -16,25 +25,27 @@ struct ExecutionResult {
 };
 
 /**
- * @brief Executes scheduled jobs as OS processes and manages lifecycle completion.
+ * @brief Spawns scheduled jobs as OS processes and records launch accounting.
  * 
  * Modeled after local task launcher agents (Slurm slurmd / HTCondor condor_starter):
- * - Spawns workload using POSIX fork/execvp.
- * - Monitors child process termination via waitpid.
- * - Transitions job state to COMPLETED on zero exit, or FAILED on error/non-zero exit.
- * - Reclaims allocated node resources upon completion.
+ * - Spawns workload using POSIX fork/execvp non-blockingly.
+ * - Records assigned PID, start timestamp, and node metadata in Job.
+ * - Yields control immediately to enable concurrent multi-job execution.
  */
 class Executor {
 public:
     Executor() = default;
 
     /**
-     * @brief Executes an allocated job on its assigned node synchronously.
+     * @brief Launches an allocated job asynchronously on its assigned node.
+     * Does NOT block on process completion.
      */
-    ExecutionResult execute(const Allocation& allocation);
+    LaunchResult launch(const Allocation& allocation);
+    LaunchResult launch(std::shared_ptr<Job> job, std::shared_ptr<Node> node);
 
     /**
-     * @brief Direct execution helper for a job and assigned node.
+     * @brief Synchronous execution helper (launches and blocks until completion).
      */
+    ExecutionResult execute(const Allocation& allocation);
     ExecutionResult execute(std::shared_ptr<Job> job, std::shared_ptr<Node> node);
 };
