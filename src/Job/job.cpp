@@ -7,7 +7,8 @@ Job::Job(int id,
          std::vector<std::string> arguments,
          int requested_cpus,
          int requested_memory,
-         int priority)
+         int priority,
+         int64_t time_limit_ms)
     : id_(id),
       owner_(std::move(owner)),
       executable_(std::move(executable)),
@@ -20,7 +21,9 @@ Job::Job(int id,
       assigned_node_id_(-1),
       start_time_(),
       end_time_(),
-      exit_code_(-1) {}
+      exit_code_(-1),
+      time_limit_ms_(time_limit_ms),
+      failure_info_() {}
 
 int Job::get_id() const {
     return id_;
@@ -50,6 +53,10 @@ int Job::get_priority() const {
     return priority_;
 }
 
+int64_t Job::get_time_limit_ms() const {
+    return time_limit_ms_;
+}
+
 JobState Job::get_state() const {
     return state_;
 }
@@ -76,6 +83,10 @@ int64_t Job::get_elapsed_time_ms() const {
     return std::chrono::duration_cast<std::chrono::milliseconds>(end - start_time_).count();
 }
 
+const FailureInfo& Job::get_failure_info() const {
+    return failure_info_;
+}
+
 void Job::record_launch(pid_t pid, int node_id) {
     pid_ = pid;
     assigned_node_id_ = node_id;
@@ -86,13 +97,22 @@ void Job::record_launch(pid_t pid, int node_id) {
 void Job::record_completion(int exit_code) {
     exit_code_ = exit_code;
     end_time_ = std::chrono::system_clock::now();
+    failure_info_ = FailureInfo(FailureType::NONE, exit_code, -1, "");
     mark_completed();
 }
 
-void Job::record_failure(int exit_code) {
-    exit_code_ = exit_code;
+void Job::record_failure(const FailureInfo& failure) {
+    failure_info_ = failure;
+    exit_code_ = failure.exit_code;
     end_time_ = std::chrono::system_clock::now();
     mark_failed();
+}
+
+void Job::record_hold(const FailureInfo& failure) {
+    failure_info_ = failure;
+    exit_code_ = failure.exit_code;
+    end_time_ = std::chrono::system_clock::now();
+    hold();
 }
 
 bool Job::transition_to(JobState new_state) {

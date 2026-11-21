@@ -4,7 +4,16 @@ project(Aegis_Scheduler)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-include_directories(src/Job src/Resource src/Node src/Queue src/Scheduler src/Execution src/Monitoring)
+include_directories(
+    src/Job
+    src/Resource
+    src/Node
+    src/Queue
+    src/Scheduler
+    src/Execution
+    src/Monitoring
+    src/Failure
+)
 
 add_executable(Aegis_Scheduler
         src/Job/job_state.h
@@ -26,4 +35,7 @@ add_executable(Aegis_Scheduler
         src/Monitoring/monitoring_event.h
         src/Monitoring/job_monitor.h
         src/Monitoring/job_monitor.cpp
+        src/Failure/failure_info.h
+        src/Failure/failure_detector.h
+        src/Failure/failure_detector.cpp
         main.cpp)

@@ -6,6 +6,7 @@
 #include "scheduler.h"
 #include "executor.h"
 #include "job_monitor.h"
+#include "failure_detector.h"
 
 #include <iostream>
 #include <memory>
@@ -40,12 +41,12 @@ void print_cluster_state(const Scheduler& scheduler, const JobQueue& queue, cons
 
 int main() {
     std::cout << "=========================================================\n";
-    std::cout << "   Aegis Scheduler - Concurrent Execution & Monitoring   \n";
+    std::cout << "  Aegis Scheduler - Failure Detection & Diagnosis Demo   \n";
     std::cout << "=========================================================\n";
 
     // 1. Initialize Compute Nodes
     auto node1 = std::make_shared<Node>(1, "compute-node-01", 4, 8192); // 4 CPUs, 8GB RAM
-    auto node2 = std::make_shared<Node>(2, "compute-node-02", 2, 4096); // 2 CPUs, 4GB RAM
+    auto node2 = std::make_shared<Node>(2, "compute-node-02", 4, 8192); // 4 CPUs, 8GB RAM
 
     Scheduler scheduler;
     scheduler.add_node(node1);
@@ -55,38 +56,40 @@ int main() {
     JobMonitor monitor;
     JobQueue queue;
 
-    // 2. Submit Workloads
-    // Job 1: Long sleep workload
+    std::vector<std::shared_ptr<Job>> all_jobs;
+
+    // 2. Submit Diverse Workloads Demonstrating Failure Classification:
+
+    // Case 1: Clean successful completion (exit code 0)
     auto job1 = std::make_shared<Job>(
-        1, "alice", "/bin/sleep", std::vector<std::string>{"2"}, 2, 2048, 50
+        1, "alice", "/bin/echo", std::vector<std::string>{"Simulation finished cleanly"}, 1, 1024, 50
     );
 
-    // Job 2: Fast echo workload
+    // Case 2: Application-level failure (non-zero exit code e.g. /bin/false exit 1)
     auto job2 = std::make_shared<Job>(
-        2, "izaaan", "/bin/echo", std::vector<std::string>{"Aegis parallel task finished"}, 1, 1024, 40
+        2, "bob", "/bin/false", std::vector<std::string>{}, 1, 1024, 40
     );
 
-    // Job 3: Medium sleep workload on node 2
+    // Case 3: Missing binary / Execution environment error (exit 127) -> Moves to HELD state
     auto job3 = std::make_shared<Job>(
-        3, "bob", "/bin/sleep", std::vector<std::string>{"1"}, 2, 2048, 30
+        3, "carol", "/usr/bin/non_existent_binary_xyz", std::vector<std::string>{}, 1, 1024, 30
     );
 
-    // Job 4: Failing workload (exit code 1)
+    // Case 4: Wall-clock timeout exceeded -> Process SIGKILLed, moves to HELD state
+    // Runs sleep 5 with a 600ms time limit
     auto job4 = std::make_shared<Job>(
-        4, "charlie", "/bin/false", std::vector<std::string>{}, 1, 1024, 20
+        4, "dave", "/bin/sleep", std::vector<std::string>{"5"}, 1, 1024, 20, 600 /* 600ms limit */
     );
 
-    // Job 5: Large job that initially cannot fit, requiring resources to be reclaimed
-    auto job5 = std::make_shared<Job>(
-        5, "dave", "/bin/sleep", std::vector<std::string>{"1"}, 4, 4096, 10
-    );
+    all_jobs.push_back(job1);
+    all_jobs.push_back(job2);
+    all_jobs.push_back(job3);
+    all_jobs.push_back(job4);
 
-    std::cout << "Submitting 5 workloads to JobQueue...\n";
-    queue.submit(job1);
-    queue.submit(job2);
-    queue.submit(job3);
-    queue.submit(job4);
-    queue.submit(job5);
+    std::cout << "Submitting test workloads to JobQueue...\n";
+    for (const auto& j : all_jobs) {
+        queue.submit(j);
+    }
 
     print_cluster_state(scheduler, queue, monitor);
 
@@ -106,18 +109,15 @@ int main() {
                         monitor.track(alloc);
                         std::cout << "  -> Launched [Job " << alloc.job->get_id() << "] "
                                   << "on [" << alloc.node->get_name() << "] (PID " << launch_res.pid << ")\n";
-                    } else {
-                        std::cerr << "  -> Failed to launch [Job " << alloc.job->get_id() << "]: "
-                                  << launch_res.message << "\n";
                     }
                 }
             }
         }
 
-        // Step B: Sleep briefly to simulate event loop tick
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        // Step B: Sleep briefly to simulate tick
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
 
-        // Step C: Poll JobMonitor non-blockingly for completion events
+        // Step C: Poll JobMonitor non-blockingly for completion and failure events
         auto events = monitor.poll();
         if (!events.empty()) {
             std::cout << "Monitor Events Detected (" << events.size() << "):\n";
@@ -129,9 +129,24 @@ int main() {
         print_cluster_state(scheduler, queue, monitor);
     }
 
+    // 4. Print Final Job Diagnostics Summary
     std::cout << "=========================================================\n";
-    std::cout << "All jobs processed successfully through lifecycle.\n";
+    std::cout << "          Final Job Failure & Diagnostic Report          \n";
     std::cout << "=========================================================\n";
+    for (const auto& job : all_jobs) {
+        std::cout << "[Job " << job->get_id() << " - " << job->get_owner() << "]\n"
+                  << "  Command: " << job->get_executable() << "\n"
+                  << "  Final State: " << to_string(job->get_state()) << "\n"
+                  << "  Runtime: " << job->get_elapsed_time_ms() << "ms\n";
+        const auto& fi = job->get_failure_info();
+        if (fi.has_failed()) {
+            std::cout << "  Failure Classification: " << to_string(fi.type) << "\n"
+                      << "  Failure Diagnostic Reason: " << fi.reason << "\n";
+        } else {
+            std::cout << "  Outcome: Clean Success (Exit Code 0)\n";
+        }
+        std::cout << "---------------------------------------------------------\n";
+    }
 
     return 0;
 }

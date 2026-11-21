@@ -1,5 +1,6 @@
 #pragma once
 
+#include "failure_info.h"
 #include <string>
 #include <sstream>
 
@@ -10,14 +11,16 @@
  * Slurm state change notifications:
  * - STARTED: Job process spawned and running.
  * - COMPLETED: Process exited normally with exit code 0.
- * - FAILED: Process terminated with non-zero exit code.
- * - SIGNALED: Process terminated by OS signal.
+ * - FAILED: Process terminated with an application error or crash.
+ * - HELD: Job placed in HELD quarantine state for inspection/diagnosis.
+ * - TIMEOUT: Job terminated due to wall-clock limit expiration.
  */
 enum class MonitoringEventType {
     STARTED,
     COMPLETED,
     FAILED,
-    SIGNALED
+    HELD,
+    TIMEOUT
 };
 
 inline std::string to_string(MonitoringEventType type) {
@@ -25,7 +28,8 @@ inline std::string to_string(MonitoringEventType type) {
         case MonitoringEventType::STARTED:   return "STARTED";
         case MonitoringEventType::COMPLETED: return "COMPLETED";
         case MonitoringEventType::FAILED:    return "FAILED";
-        case MonitoringEventType::SIGNALED:  return "SIGNALED";
+        case MonitoringEventType::HELD:      return "HELD";
+        case MonitoringEventType::TIMEOUT:   return "TIMEOUT";
     }
     return "UNKNOWN";
 }
@@ -40,6 +44,7 @@ struct MonitoringEvent {
     MonitoringEventType type;
     int exit_code;
     int64_t elapsed_ms;
+    FailureInfo failure;
     std::string message;
 
     std::string to_string_summary() const {
@@ -48,8 +53,12 @@ struct MonitoringEvent {
             << "Job ID: " << job_id
             << " on Node " << node_id << " (" << node_name << ") | "
             << "Exit Code: " << exit_code << " | "
-            << "Runtime: " << elapsed_ms << "ms | "
-            << message;
+            << "Runtime: " << elapsed_ms << "ms | ";
+        if (failure.has_failed()) {
+            oss << "Failure: " << to_string(failure.type) << " (" << failure.reason << ")";
+        } else {
+            oss << message;
+        }
         return oss.str();
     }
 };

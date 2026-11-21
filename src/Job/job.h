@@ -1,6 +1,7 @@
 #pragma once
 
 #include "job_state.h"
+#include "failure_info.h"
 #include <string>
 #include <vector>
 #include <chrono>
@@ -16,6 +17,8 @@
  * - Assigned compute node ID
  * - Start and completion timestamps
  * - Process exit code
+ * - Diagnostic failure classification and hold reason
+ * - Maximum runtime limit (time limit in ms, 0 = unlimited)
  */
 class Job
 {
@@ -38,6 +41,10 @@ private:
     std::chrono::system_clock::time_point start_time_;
     std::chrono::system_clock::time_point end_time_;
     int exit_code_;
+    int64_t time_limit_ms_; // 0 = unlimited
+
+    // Failure diagnostic metadata
+    FailureInfo failure_info_;
 
 public:
     Job(int id,
@@ -46,7 +53,8 @@ public:
         std::vector<std::string> arguments,
         int requested_cpus,
         int requested_memory,
-        int priority);
+        int priority,
+        int64_t time_limit_ms = 0);
 
     // Getters
     int get_id() const;
@@ -57,6 +65,7 @@ public:
     int get_requested_cpus() const;
     int get_requested_memory() const;
     int get_priority() const;
+    int64_t get_time_limit_ms() const;
 
     JobState get_state() const;
 
@@ -66,10 +75,14 @@ public:
     int get_exit_code() const;
     int64_t get_elapsed_time_ms() const;
 
+    // Failure diagnostic getters
+    const FailureInfo& get_failure_info() const;
+
     // Execution accounting hooks
     void record_launch(pid_t pid, int node_id);
     void record_completion(int exit_code);
-    void record_failure(int exit_code);
+    void record_failure(const FailureInfo& failure);
+    void record_hold(const FailureInfo& failure);
 
     // Lifecycle state transitions
     bool transition_to(JobState new_state);

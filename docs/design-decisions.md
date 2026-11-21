@@ -135,3 +135,15 @@ Job execution is decoupled from monitoring. The executor launches processes non-
 **Reason**
 
 A synchronous wait loop stalls the scheduler and prevents multiple jobs from executing concurrently across cluster nodes. Non-blocking monitoring enables true parallel workload scheduling and timely resource reclamation.
+
+---
+
+## Decision 012 — Failure classification and HELD quarantine state
+
+**Decision**
+
+Process failures are classified into structured categories (application error, crash signal, execution error, timeout, system error). Environmental and timeout errors place the job into the HELD state with diagnostic reason metadata rather than terminating the job as FAILED.
+
+**Reason**
+
+Following HTCondor's lifecycle model, placing jobs with infrastructure or environment faults on hold preserves the job description and telemetry for diagnostic inspection and automated or manual recovery without requiring resubmission.

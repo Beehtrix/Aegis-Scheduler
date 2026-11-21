@@ -1,5 +1,7 @@
 #include "job_monitor.h"
+#include "failure_detector.h"
 #include <sys/wait.h>
+#include <signal.h>
 #include <algorithm>
 
 void JobMonitor::track(std::shared_ptr<Job> job, std::shared_ptr<Node> node) {
@@ -24,6 +26,33 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
             continue;
         }
 
+        // 1. Check wall-clock timeout limit if configured
+        if (job->get_time_limit_ms() > 0 && job->get_elapsed_time_ms() >= job->get_time_limit_ms()) {
+            finished_job_ids.push_back(job->get_id());
+
+            // Send SIGKILL to runaway process
+            kill(job->get_pid(), SIGKILL);
+            int status = 0;
+            waitpid(job->get_pid(), &status, 0); // Reap zombie
+
+            FailureInfo failure = FailureDetector::classify_process_exit(128 + SIGKILL, SIGKILL, true);
+            job->record_hold(failure); // Timeouts put job on HOLD for diagnosis
+            node->release(*job);
+
+            events.push_back(MonitoringEvent{
+                job->get_id(),
+                node->get_id(),
+                node->get_name(),
+                MonitoringEventType::TIMEOUT,
+                128 + SIGKILL,
+                job->get_elapsed_time_ms(),
+                failure,
+                failure.reason
+            });
+            continue;
+        }
+
+        // 2. Non-blocking status check for child termination
         int status = 0;
         pid_t res = waitpid(job->get_pid(), &status, WNOHANG);
 
@@ -37,7 +66,9 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
             finished_job_ids.push_back(job->get_id());
 
             int exit_code = -1;
+            int sig = -1;
             MonitoringEventType event_type = MonitoringEventType::FAILED;
+            FailureInfo failure;
             std::string message;
 
             if (WIFEXITED(status)) {
@@ -47,22 +78,31 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
                     job->record_completion(exit_code);
                     message = "Process exited cleanly with status 0";
                 } else {
-                    event_type = MonitoringEventType::FAILED;
-                    job->record_failure(exit_code);
-                    message = "Process exited with non-zero exit code: " + std::to_string(exit_code);
+                    failure = FailureDetector::classify_process_exit(exit_code, -1);
+                    if (FailureDetector::should_hold(failure.type)) {
+                        event_type = MonitoringEventType::HELD;
+                        job->record_hold(failure);
+                    } else {
+                        event_type = MonitoringEventType::FAILED;
+                        job->record_failure(failure);
+                    }
+                    message = failure.reason;
                 }
             } else if (WIFSIGNALED(status)) {
-                int sig = WTERMSIG(status);
+                sig = WTERMSIG(status);
                 exit_code = 128 + sig;
-                event_type = MonitoringEventType::SIGNALED;
-                job->record_failure(exit_code);
-                message = "Process killed by signal: " + std::to_string(sig);
+                failure = FailureDetector::classify_process_exit(exit_code, sig);
+                event_type = MonitoringEventType::FAILED;
+                job->record_failure(failure);
+                message = failure.reason;
             } else {
-                job->record_failure(-1);
-                message = "Process terminated abnormally";
+                failure = FailureInfo(FailureType::SYSTEM_ERROR, -1, -1, "Process terminated abnormally");
+                event_type = MonitoringEventType::FAILED;
+                job->record_failure(failure);
+                message = failure.reason;
             }
 
-            // Invariant: Reclaim allocated compute node resources
+            // Invariant: Reclaim allocated compute node resources immediately
             node->release(*job);
 
             events.push_back(MonitoringEvent{
@@ -72,12 +112,14 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
                 event_type,
                 exit_code,
                 job->get_elapsed_time_ms(),
+                failure,
                 std::move(message)
             });
         } else {
             // waitpid returned -1 (e.g. ECHILD: process already reaped or invalid)
             finished_job_ids.push_back(job->get_id());
-            job->record_failure(-1);
+            FailureInfo failure(FailureType::SYSTEM_ERROR, -1, -1, "Failed to probe process state (ECHILD)");
+            job->record_failure(failure);
             node->release(*job);
 
             events.push_back(MonitoringEvent{
@@ -87,7 +129,8 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
                 MonitoringEventType::FAILED,
                 -1,
                 job->get_elapsed_time_ms(),
-                "Failed to probe process state (ECHILD)"
+                failure,
+                failure.reason
             });
         }
     }

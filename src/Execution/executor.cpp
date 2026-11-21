@@ -1,4 +1,5 @@
 #include "executor.h"
+#include "failure_detector.h"
 #include <unistd.h>
 #include <sys/wait.h>
 #include <vector>
@@ -28,15 +29,28 @@ LaunchResult Executor::launch(std::shared_ptr<Job> job, std::shared_ptr<Node> no
     pid_t pid = fork();
 
     if (pid < 0) {
-        job->record_failure(-1);
+        FailureInfo failure(
+            FailureType::SYSTEM_ERROR,
+            -1,
+            -1,
+            "Failed to fork child process: " + std::string(strerror(errno))
+        );
+        job->record_failure(failure);
         node->release(*job);
-        return LaunchResult{false, -1, "Failed to fork child process: " + std::string(strerror(errno))};
+        return LaunchResult{false, -1, failure.reason};
     }
 
     if (pid == 0) {
         // Child process: execute the workload
         execvp(argv[0], const_cast<char* const*>(argv.data()));
-        _exit(127);
+        // Distinguish ENOENT (not found) vs EACCES (permission denied)
+        if (errno == ENOENT) {
+            _exit(127);
+        } else if (errno == EACCES) {
+            _exit(126);
+        } else {
+            _exit(127);
+        }
     }
 
     // Parent process: record launch accounting without blocking
@@ -59,14 +73,16 @@ ExecutionResult Executor::execute(std::shared_ptr<Job> job, std::shared_ptr<Node
 
     int status = 0;
     if (waitpid(launch_res.pid, &status, 0) < 0) {
-        job->record_failure(-1);
+        FailureInfo failure(FailureType::SYSTEM_ERROR, -1, -1, "Failed waiting for child process");
+        job->record_failure(failure);
         if (node) {
             node->release(*job);
         }
-        return ExecutionResult{false, -1, "Failed waiting for child process"};
+        return ExecutionResult{false, -1, failure.reason};
     }
 
     int exit_code = -1;
+    int sig = -1;
     bool success = false;
     std::ostringstream msg;
 
@@ -78,19 +94,26 @@ ExecutionResult Executor::execute(std::shared_ptr<Job> job, std::shared_ptr<Node
             msg << "Process exited successfully (exit code 0)";
         } else {
             success = false;
-            job->record_failure(exit_code);
-            msg << "Process failed with non-zero exit code: " << exit_code;
+            FailureInfo failure = FailureDetector::classify_process_exit(exit_code, -1);
+            if (FailureDetector::should_hold(failure.type)) {
+                job->record_hold(failure);
+            } else {
+                job->record_failure(failure);
+            }
+            msg << failure.reason;
         }
     } else if (WIFSIGNALED(status)) {
-        int sig = WTERMSIG(status);
+        sig = WTERMSIG(status);
         success = false;
         exit_code = 128 + sig;
-        job->record_failure(exit_code);
-        msg << "Process terminated by signal: " << sig;
+        FailureInfo failure = FailureDetector::classify_process_exit(exit_code, sig);
+        job->record_failure(failure);
+        msg << failure.reason;
     } else {
         success = false;
-        job->record_failure(-1);
-        msg << "Process terminated abnormally";
+        FailureInfo failure(FailureType::SYSTEM_ERROR, -1, -1, "Process terminated abnormally");
+        job->record_failure(failure);
+        msg << failure.reason;
     }
 
     if (node) {
