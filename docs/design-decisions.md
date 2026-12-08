@@ -147,3 +147,27 @@ Process failures are classified into structured categories (application error, c
 **Reason**
 
 Following HTCondor's lifecycle model, placing jobs with infrastructure or environment faults on hold preserves the job description and telemetry for diagnostic inspection and automated or manual recovery without requiring resubmission.
+
+---
+
+## Decision 013 — Automated diagnosis and recovery with retry budgets
+
+**Decision**
+
+`RecoveryManager` evaluates quarantined `HELD` jobs against per-job `max_retries` budgets. `TIMEOUT` failures trigger an automatic wall-clock time-limit bump and re-queue (`HELD -> IDLE`), `SYSTEM_ERROR` triggers a transient retry, and `EXECUTION_ERROR` remains `KEPT_HELD` for operator intervention.
+
+**Reason**
+
+Prevents blind retry loops on broken binaries while allowing transient infrastructure faults and underestimated wall-clock limits to self-heal automatically.
+
+---
+
+## Decision 014 — HPX as the asynchronous C++20 runtime
+
+**Decision**
+
+Aegis uses HPX (`HPX::hpx` and `HPX::wrap_main`) under C++20 as its asynchronous tasking runtime, dispatching concurrent launches, monitoring polls, and recovery passes via `hpx::async` / `hpx::when_all` and cooperative `hpx::this_thread::sleep_for`.
+
+**Reason**
+
+Provides a standards-conforming Asynchronous Many-Task runtime foundation for concurrent scheduling and future distributed multi-node execution.

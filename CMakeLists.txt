@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(Aegis_Scheduler)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(HPX REQUIRED)
 
 include_directories(
     src/Job
@@ -13,6 +15,7 @@ include_directories(
     src/Execution
     src/Monitoring
     src/Failure
+    src/Recovery
 )
 
 add_executable(Aegis_Scheduler
@@ -38,4 +41,9 @@ add_executable(Aegis_Scheduler
         src/Failure/failure_info.h
         src/Failure/failure_detector.h
         src/Failure/failure_detector.cpp
+        src/Recovery/recovery_action.h
+        src/Recovery/recovery_manager.h
+        src/Recovery/recovery_manager.cpp
         main.cpp)
+
+target_link_libraries(Aegis_Scheduler PRIVATE HPX::hpx HPX::wrap_main)

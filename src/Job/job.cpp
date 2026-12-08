@@ -8,7 +8,8 @@ Job::Job(int id,
          int requested_cpus,
          int requested_memory,
          int priority,
-         int64_t time_limit_ms)
+         int64_t time_limit_ms,
+         int max_retries)
     : id_(id),
       owner_(std::move(owner)),
       executable_(std::move(executable)),
@@ -23,6 +24,8 @@ Job::Job(int id,
       end_time_(),
       exit_code_(-1),
       time_limit_ms_(time_limit_ms),
+      retry_count_(0),
+      max_retries_(max_retries > 0 ? max_retries : 0),
       failure_info_() {}
 
 int Job::get_id() const {
@@ -57,6 +60,10 @@ int64_t Job::get_time_limit_ms() const {
     return time_limit_ms_;
 }
 
+void Job::set_time_limit_ms(int64_t time_limit_ms) {
+    time_limit_ms_ = time_limit_ms > 0 ? time_limit_ms : 0;
+}
+
 JobState Job::get_state() const {
     return state_;
 }
@@ -83,6 +90,18 @@ int64_t Job::get_elapsed_time_ms() const {
     return std::chrono::duration_cast<std::chrono::milliseconds>(end - start_time_).count();
 }
 
+int Job::get_retry_count() const {
+    return retry_count_;
+}
+
+int Job::get_max_retries() const {
+    return max_retries_;
+}
+
+bool Job::can_retry() const {
+    return retry_count_ < max_retries_;
+}
+
 const FailureInfo& Job::get_failure_info() const {
     return failure_info_;
 }
@@ -91,6 +110,7 @@ void Job::record_launch(pid_t pid, int node_id) {
     pid_ = pid;
     assigned_node_id_ = node_id;
     start_time_ = std::chrono::system_clock::now();
+    end_time_ = std::chrono::system_clock::time_point();
     mark_running();
 }
 
@@ -113,6 +133,20 @@ void Job::record_hold(const FailureInfo& failure) {
     exit_code_ = failure.exit_code;
     end_time_ = std::chrono::system_clock::now();
     hold();
+}
+
+bool Job::prepare_retry() {
+    if (state_ != JobState::HELD || !can_retry()) {
+        return false;
+    }
+    ++retry_count_;
+    pid_ = -1;
+    assigned_node_id_ = -1;
+    start_time_ = std::chrono::system_clock::time_point();
+    end_time_ = std::chrono::system_clock::time_point();
+    exit_code_ = -1;
+    failure_info_ = FailureInfo();
+    return release();
 }
 
 bool Job::transition_to(JobState new_state) {

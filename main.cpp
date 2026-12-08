@@ -1,3 +1,8 @@
+#include <hpx/hpx_main.hpp>
+#include <hpx/future.hpp>
+#include <hpx/thread.hpp>
+#include <hpx/runtime_local/runtime_local.hpp>
+
 #include "job.h"
 #include "job_state.h"
 #include "resource.h"
@@ -7,14 +12,18 @@
 #include "executor.h"
 #include "job_monitor.h"
 #include "failure_detector.h"
+#include "recovery_manager.h"
 
 #include <iostream>
 #include <memory>
 #include <vector>
-#include <thread>
 #include <chrono>
+#include <unordered_map>
 
-void print_cluster_state(const Scheduler& scheduler, const JobQueue& queue, const JobMonitor& monitor) {
+void print_cluster_state(const Scheduler& scheduler,
+                         const JobQueue& queue,
+                         const JobMonitor& monitor,
+                         const std::vector<std::shared_ptr<Job>>& held_jobs) {
     std::cout << "\n--- Cluster Status ---\n";
     std::cout << "Nodes:\n";
     for (const auto& node : scheduler.get_nodes()) {
@@ -36,17 +45,19 @@ void print_cluster_state(const Scheduler& scheduler, const JobQueue& queue, cons
                   << "Exec: " << job->get_executable() << " | "
                   << "State: " << to_string(job->get_state()) << "\n";
     }
+    std::cout << "Quarantined (HELD) Jobs: " << held_jobs.size() << "\n";
     std::cout << "----------------------\n\n";
 }
 
 int main() {
     std::cout << "=========================================================\n";
-    std::cout << "  Aegis Scheduler - Failure Detection & Diagnosis Demo   \n";
+    std::cout << "  Aegis Scheduler (HPX Runtime) - Diagnosis & Recovery   \n";
     std::cout << "=========================================================\n";
+    std::cout << "HPX Worker OS Threads: " << hpx::get_num_worker_threads() << "\n\n";
 
     // 1. Initialize Compute Nodes
-    auto node1 = std::make_shared<Node>(1, "compute-node-01", 4, 8192); // 4 CPUs, 8GB RAM
-    auto node2 = std::make_shared<Node>(2, "compute-node-02", 4, 8192); // 4 CPUs, 8GB RAM
+    auto node1 = std::make_shared<Node>(1, "compute-node-01", 4, 8192);
+    auto node2 = std::make_shared<Node>(2, "compute-node-02", 4, 8192);
 
     Scheduler scheduler;
     scheduler.add_node(node1);
@@ -54,90 +65,145 @@ int main() {
 
     Executor executor;
     JobMonitor monitor;
+    RecoveryManager recovery_manager;
     JobQueue queue;
 
     std::vector<std::shared_ptr<Job>> all_jobs;
+    std::unordered_map<int, std::shared_ptr<Job>> job_registry;
+    std::vector<std::shared_ptr<Job>> held_jobs;
+    std::vector<std::shared_ptr<Job>> operator_held_jobs;
+    std::vector<RecoveryRecord> recovery_history;
 
-    // 2. Submit Diverse Workloads Demonstrating Failure Classification:
-
+    // 2. Submit Workloads
     // Case 1: Clean successful completion (exit code 0)
     auto job1 = std::make_shared<Job>(
         1, "alice", "/bin/echo", std::vector<std::string>{"Simulation finished cleanly"}, 1, 1024, 50
     );
 
-    // Case 2: Application-level failure (non-zero exit code e.g. /bin/false exit 1)
+    // Case 2: Application-level failure (/bin/false -> exit 1 -> FAILED, unrecoverable)
     auto job2 = std::make_shared<Job>(
         2, "bob", "/bin/false", std::vector<std::string>{}, 1, 1024, 40
     );
 
-    // Case 3: Missing binary / Execution environment error (exit 127) -> Moves to HELD state
+    // Case 3: Missing binary (/usr/bin/non_existent_binary_xyz -> exit 127 -> HELD, kept held)
     auto job3 = std::make_shared<Job>(
-        3, "carol", "/usr/bin/non_existent_binary_xyz", std::vector<std::string>{}, 1, 1024, 30
+        3, "carol", "/usr/bin/non_existent_binary_xyz", std::vector<std::string>{}, 1, 1024, 30, 0, 2
     );
 
-    // Case 4: Wall-clock timeout exceeded -> Process SIGKILLed, moves to HELD state
-    // Runs sleep 5 with a 600ms time limit
+    // Case 4: Self-healing timeout (/bin/sleep 1 with initial 450ms limit, max_retries = 2)
+    // Attempt 0 (450ms) -> TIMEOUT -> HELD -> bump to 900ms
+    // Attempt 1 (900ms) -> TIMEOUT -> HELD -> bump to 1800ms
+    // Attempt 2 (1800ms) -> COMPLETED
     auto job4 = std::make_shared<Job>(
-        4, "dave", "/bin/sleep", std::vector<std::string>{"5"}, 1, 1024, 20, 600 /* 600ms limit */
+        4, "dave", "/bin/sleep", std::vector<std::string>{"1"}, 1, 1024, 20, 450, 2
     );
 
-    all_jobs.push_back(job1);
-    all_jobs.push_back(job2);
-    all_jobs.push_back(job3);
-    all_jobs.push_back(job4);
-
-    std::cout << "Submitting test workloads to JobQueue...\n";
+    all_jobs = {job1, job2, job3, job4};
     for (const auto& j : all_jobs) {
+        job_registry[j->get_id()] = j;
         queue.submit(j);
     }
 
-    print_cluster_state(scheduler, queue, monitor);
+    print_cluster_state(scheduler, queue, monitor, held_jobs);
 
-    // 3. Scheduler & Monitor Event Loop
+    // 3. HPX Asynchronous Scheduler, Monitor & Recovery Event Loop
     int iteration = 1;
-    while (!queue.empty() || monitor.has_active_jobs()) {
+    while (!queue.empty() || monitor.has_active_jobs() || !held_jobs.empty()) {
         std::cout << ">>> Iteration " << iteration++ << " <<<\n";
 
-        // Step A: Schedule waiting jobs from queue
+        // Step A: Schedule waiting jobs and launch them concurrently as HPX tasks
         if (!queue.empty()) {
             auto allocations = scheduler.schedule_cycle(queue);
             if (!allocations.empty()) {
                 std::cout << "Scheduler Cycle: Placed " << allocations.size() << " job(s):\n";
+
+                std::vector<hpx::future<std::pair<Allocation, LaunchResult>>> launch_futures;
+                launch_futures.reserve(allocations.size());
+
                 for (const auto& alloc : allocations) {
-                    LaunchResult launch_res = executor.launch(alloc);
+                    launch_futures.push_back(
+                        hpx::async([&executor, alloc]() {
+                            LaunchResult res = executor.launch(alloc);
+                            return std::make_pair(alloc, res);
+                        })
+                    );
+                }
+
+                // Wait cooperatively on all HPX launch tasks
+                auto completed_launches = hpx::when_all(std::move(launch_futures)).get();
+                for (auto& fut : completed_launches) {
+                    auto [alloc, launch_res] = fut.get();
                     if (launch_res.success) {
                         monitor.track(alloc);
                         std::cout << "  -> Launched [Job " << alloc.job->get_id() << "] "
-                                  << "on [" << alloc.node->get_name() << "] (PID " << launch_res.pid << ")\n";
+                                  << "on [" << alloc.node->get_name() << "] (PID " << launch_res.pid
+                                  << ", Attempt #" << alloc.job->get_retry_count() << ")\n";
+                    } else {
+                        std::cout << "  -> Launch failed for [Job " << alloc.job->get_id() << "]: "
+                                  << launch_res.message << "\n";
                     }
                 }
             }
         }
 
-        // Step B: Sleep briefly to simulate tick
-        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        // Step B: Cooperative HPX sleep (yields HPX worker thread without blocking OS pool)
+        hpx::this_thread::sleep_for(std::chrono::milliseconds(250));
 
-        // Step C: Poll JobMonitor non-blockingly for completion and failure events
-        auto events = monitor.poll();
+        // Step C: Poll JobMonitor asynchronously via HPX task
+        auto events = hpx::async([&monitor]() {
+            return monitor.poll();
+        }).get();
+
         if (!events.empty()) {
             std::cout << "Monitor Events Detected (" << events.size() << "):\n";
             for (const auto& event : events) {
                 std::cout << "  " << event.to_string_summary() << "\n";
+                if (event.type == MonitoringEventType::HELD ||
+                    event.type == MonitoringEventType::TIMEOUT) {
+                    auto it = job_registry.find(event.job_id);
+                    if (it != job_registry.end() && it->second->get_state() == JobState::HELD) {
+                        held_jobs.push_back(it->second);
+                    }
+                }
             }
         }
 
-        print_cluster_state(scheduler, queue, monitor);
+        // Step D: Run Diagnosis & Recovery asynchronously via HPX task
+        if (!held_jobs.empty()) {
+            auto records = hpx::async([&recovery_manager, &held_jobs, &queue]() {
+                return recovery_manager.process_held_jobs(held_jobs, queue);
+            }).get();
+
+            if (!records.empty()) {
+                std::cout << "Recovery Actions (" << records.size() << "):\n";
+                for (const auto& rec : records) {
+                    std::cout << "  " << rec.to_string_summary() << "\n";
+                    recovery_history.push_back(rec);
+                    if (rec.disposition == RecoveryDisposition::KEPT_HELD) {
+                        auto it = job_registry.find(rec.job_id);
+                        if (it != job_registry.end()) {
+                            operator_held_jobs.push_back(it->second);
+                        }
+                    }
+                }
+            }
+            // Jobs marked KEPT_HELD now await operator intervention
+            held_jobs.clear();
+        }
+
+        print_cluster_state(scheduler, queue, monitor, operator_held_jobs);
     }
 
-    // 4. Print Final Job Diagnostics Summary
+    // 4. Print Final Job Diagnostics & Recovery Summary
     std::cout << "=========================================================\n";
-    std::cout << "          Final Job Failure & Diagnostic Report          \n";
+    std::cout << "       Final Job Diagnostics & Recovery Report           \n";
     std::cout << "=========================================================\n";
     for (const auto& job : all_jobs) {
         std::cout << "[Job " << job->get_id() << " - " << job->get_owner() << "]\n"
                   << "  Command: " << job->get_executable() << "\n"
                   << "  Final State: " << to_string(job->get_state()) << "\n"
-                  << "  Runtime: " << job->get_elapsed_time_ms() << "ms\n";
+                  << "  Retries Used: " << job->get_retry_count() << "/" << job->get_max_retries() << "\n"
+                  << "  Last Runtime: " << job->get_elapsed_time_ms() << "ms\n";
         const auto& fi = job->get_failure_info();
         if (fi.has_failed()) {
             std::cout << "  Failure Classification: " << to_string(fi.type) << "\n"

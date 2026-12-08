@@ -19,6 +19,7 @@
  * - Process exit code
  * - Diagnostic failure classification and hold reason
  * - Maximum runtime limit (time limit in ms, 0 = unlimited)
+ * - Retry accounting (retry_count, max_retries)
  */
 class Job
 {
@@ -43,6 +44,10 @@ private:
     int exit_code_;
     int64_t time_limit_ms_; // 0 = unlimited
 
+    // Retry & recovery metadata
+    int retry_count_;
+    int max_retries_;
+
     // Failure diagnostic metadata
     FailureInfo failure_info_;
 
@@ -54,7 +59,8 @@ public:
         int requested_cpus,
         int requested_memory,
         int priority,
-        int64_t time_limit_ms = 0);
+        int64_t time_limit_ms = 0,
+        int max_retries = 0);
 
     // Getters
     int get_id() const;
@@ -66,6 +72,7 @@ public:
     int get_requested_memory() const;
     int get_priority() const;
     int64_t get_time_limit_ms() const;
+    void set_time_limit_ms(int64_t time_limit_ms);
 
     JobState get_state() const;
 
@@ -75,7 +82,10 @@ public:
     int get_exit_code() const;
     int64_t get_elapsed_time_ms() const;
 
-    // Failure diagnostic getters
+    // Retry & failure diagnostic getters
+    int get_retry_count() const;
+    int get_max_retries() const;
+    bool can_retry() const;
     const FailureInfo& get_failure_info() const;
 
     // Execution accounting hooks
@@ -83,6 +93,9 @@ public:
     void record_completion(int exit_code);
     void record_failure(const FailureInfo& failure);
     void record_hold(const FailureInfo& failure);
+
+    // Recovery hook: resets runtime metadata, increments retry_count, transitions HELD -> IDLE
+    bool prepare_retry();
 
     // Lifecycle state transitions
     bool transition_to(JobState new_state);
