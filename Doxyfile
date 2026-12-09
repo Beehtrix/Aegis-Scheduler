@@ -5,7 +5,6 @@ PROJECT_BRIEF          = "C++20 HPC Job Scheduling & Self-Healing Orchestration 
 OUTPUT_DIRECTORY       = build/docs
 
 INPUT                  = src main.cpp README.md docs
-EXCLUDE                = docs/doxygen
 FILE_PATTERNS          = *.h *.hpp *.cpp *.md
 RECURSIVE              = YES
 USE_MDFILE_AS_MAINPAGE = README.md
@@ -21,15 +20,6 @@ BUILTIN_STL_SUPPORT    = YES
 GENERATE_HTML          = YES
 HTML_OUTPUT            = html
 GENERATE_LATEX         = NO
-
-# Modern doxygen-awesome-css theme
-GENERATE_TREEVIEW      = YES
-DISABLE_INDEX          = NO
-FULL_SIDEBAR           = NO
-HTML_COLORSTYLE        = LIGHT
-HTML_EXTRA_STYLESHEET  = docs/doxygen/doxygen-awesome.css \
-                         docs/doxygen/doxygen-awesome-sidebar-only.css \
-                         docs/doxygen/aegis-theme.css
 
 HAVE_DOT               = YES
 CLASS_GRAPH            = YES
