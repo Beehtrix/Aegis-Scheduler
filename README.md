@@ -1,16 +1,29 @@
-# Aegis Scheduler
+<p align="center">
+  <img src="banner.png" alt="Aegis Scheduler Banner" width="100%" />
+</p>
 
-Aegis is a C++20 HPC job scheduling and self-healing orchestration system built on the **HPX (High Performance ParalleX)** asynchronous many-task runtime, inspired by **HTCondor** (Job ClassAds, `HELD` quarantine, Requirements/Rank matchmaking) and **Slurm** (`TRES` consumable resource tracking, priority aging, backfilling).
+<p align="center">
+  <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=cplusplus" alt="C++20" />
+  <img src="https://img.shields.io/badge/Runtime-HPX%202.0.0-6366F1?style=flat-square" alt="HPX 2.0.0" />
+  <img src="https://img.shields.io/badge/Topology-hwloc-0EA5E9?style=flat-square" alt="hwloc" />
+  <img src="https://img.shields.io/badge/TUI-ncursesw-10B981?style=flat-square" alt="ncursesw" />
+  <img src="https://img.shields.io/badge/Tests-CTest%207%2F7-22C55E?style=flat-square" alt="CTest 7/7" />
+  <img src="https://img.shields.io/badge/License-MIT-slate?style=flat-square" alt="License" />
+</p>
 
 ---
 
-## Implemented Architecture
+**Aegis Scheduler** is a C++20 High-Performance Computing (HPC) job scheduling and self-healing orchestration engine built on the **HPX (High Performance ParalleX)** asynchronous many-task runtime. Its job lifecycle, matchmaking, and resource accounting models are grounded in **HTCondor** (Job ClassAds, `HELD` quarantine, `Requirements`/`Rank`) and **Slurm** (`TRES` consumable resources, priority aging, EASY backfilling).
+
+---
+
+## Architecture Pipeline
 
 ```text
 Job Description & Constraints (CPU, Memory, GPU, Partition, Features)
       |
       v
-JobQueue (Priority-ordered + Stable FIFO + Priority Aging)
+JobQueue (Priority-Ordered + Stable FIFO + Priority Aging)
       |
       v
 WorkloadProfiler (Online EMA Runtime Learning & Proactive Sizing)
@@ -19,13 +32,13 @@ WorkloadProfiler (Online EMA Runtime Learning & Proactive Sizing)
 Scheduler (Requirements Filtering + FIRST_FIT / BEST_FIT / LEAST_LOADED + EASY Backfill)
       |
       v
-Node & Resource (Consumable CPU/Memory/GPU Accounting & Operational States)
+Node & Resource (hwloc Host Discovery + Consumable CPU / Memory / GPU Accounting)
       |
       v
-Executor (HPX hpx::async / hpx::when_all + POSIX fork/execvp)
+Executor (HPX hpx::async / hpx::when_all + Non-Blocking POSIX fork/execvp)
       |
       v
-JobMonitor (Non-blocking waitpid WNOHANG + Timeout Enforcement + Resource Reclamation)
+JobMonitor (Non-Blocking waitpid WNOHANG + Timeout Enforcement + Resource Reclamation)
       |
       v
 FailureDetector (APPLICATION_ERROR, CRASH_SIGNAL, EXECUTION_ERROR, TIMEOUT, SYSTEM_ERROR)
@@ -36,12 +49,27 @@ RecoveryManager (Automated Retry with Wall-Clock Bump / HELD Quarantine)
 
 ---
 
+## Core Capabilities
+
+| Subsystem | Implementation Highlights |
+| :--- | :--- |
+| **HPX Runtime** | Asynchronous task dispatch (`hpx::async`, `hpx::when_all`) and cooperative yielding (`hpx::this_thread::sleep_for`). |
+| **Hardware Topology (`hwloc`)** | Live discovery of sockets, NUMA domains, physical cores, logical PUs, L1/L2/L3 caches, and RAM via `libhwloc`. |
+| **Matchmaking & Policies** | HTCondor-style `Requirements` (node state, partition, features, CPU/Mem/GPU) and `Rank` (`FIRST_FIT`, `BEST_FIT`, `LEAST_LOADED`). |
+| **Backfilling & Aging** | Priority aging (`age_jobs`) to prevent starvation and bounded EASY-style backfilling when head-of-line jobs are blocked. |
+| **Failure Detection & Recovery** | Classifies exit codes, POSIX signals, and timeouts; routes environmental/timeout faults to `HELD` quarantine with automatic time-limit bumps. |
+| **Online Workload Profiling** | Per-executable Exponential Moving Average (EMA) and peak runtime tracking to proactively adjust underestimated time limits before dispatch. |
+| **Operator Interfaces** | One-shot manual CLI (`exec`, `topo`, `nodes`), interactive REPL (`cli`), and live `ncursesw` dashboard (`tui`). |
+
+---
+
 ## Project Structure
 
 ```text
 Aegis-Scheduler/
 ├── CMakeLists.txt
-├── main.cpp                    # HPX-driven scheduler, monitor, profiler & recovery loop
+├── banner.png
+├── main.cpp                    # Entry point (cli, tui, exec, topo, nodes, demo)
 ├── src/
 │   ├── Job/                    # Job model, JobState lifecycle & transition invariants
 │   ├── Resource/               # Consumable CPU, Memory, and GPU accounting
@@ -55,9 +83,9 @@ Aegis-Scheduler/
 │   ├── Profiler/               # Online EMA runtime profiler & proactive sizing
 │   ├── Topology/               # Real host hardware discovery via libhwloc
 │   ├── Cluster/                # Unified thread-safe ClusterEngine control plane
-│   ├── CLI/                    # Interactive operator shell (sinfo/squeue/submit/hold/cancel)
-│   └── TUI/                    # Live ncurses terminal dashboard with hwloc & resource bars
-├── tests/                      # CTest unit and integration test suite
+│   ├── CLI/                    # Manual & interactive operator shell
+│   └── TUI/                    # Live ncursesw terminal dashboard
+├── tests/                      # CTest unit and integration test suite (7 targets)
 └── docs/                       # Architecture, lifecycle, matchmaking, recovery & research docs
 ```
 
@@ -66,18 +94,23 @@ Aegis-Scheduler/
 ## Building and Running
 
 ### Prerequisites
+
 * CMake >= 3.20
 * C++20 compiler (GCC or Clang)
 * HPX 2.0.0 (`find_package(HPX REQUIRED)`)
 * `hwloc` and `ncursesw` (`pkg-config`)
 
-### Build, Test, and Run
+### Build & Test
 
 ```bash
 cmake -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
+```
 
+### Usage Modes
+
+```bash
 # Launch interactive manual CLI (default)
 ./build/Aegis_Scheduler cli
 
@@ -87,7 +120,7 @@ ctest --test-dir build --output-on-failure
 # Launch live ncurses hwloc dashboard
 ./build/Aegis_Scheduler tui
 
-# Print discovered hwloc hardware topology or node list
+# Print discovered hwloc hardware topology or registered nodes
 ./build/Aegis_Scheduler topo
 ./build/Aegis_Scheduler nodes
 
@@ -97,7 +130,20 @@ ctest --test-dir build --output-on-failure
 
 ---
 
+## Documentation
+
+* [Architecture Overview](docs/architecture.md)
+* [Job Model](docs/job-model.md) and [Job Lifecycle](docs/job-lifecycle.md)
+* [Node & Resource Model](docs/node-model.md)
+* [Scheduling, Matchmaking & Backfilling](docs/scheduling.md)
+* [Execution](docs/execution.md) and [Workload Monitoring](docs/monitoring.md)
+* [Failure Detection](docs/failure-detection.md) and [Diagnosis & Recovery](docs/recovery.md)
+* [Novel Research & Adaptive Scheduling](docs/research-and-adaptive-scheduling.md)
+* [Design Decisions Log](docs/design-decisions.md)
+
+---
+
 ## Roadmap
 
-1. **Completed**: Single-node & heterogeneous multi-node model (CPU, Memory, GPU, partitions, features), HPX asynchronous runtime, non-blocking monitoring, failure detection, automated recovery, online workload profiling, EASY backfilling, and CTest suite.
-2. **Next**: Distributed multi-locality execution over HPX (`hpx::components` worker agents and AGAS/parcelport dispatch), persistent write-ahead job spooling, and cgroups resource isolation.
+1. **Completed**: Single-node & heterogeneous multi-node resource model (CPU, Memory, GPU, partitions, features), HPX asynchronous runtime, `hwloc` discovery, non-blocking monitoring, failure detection, automated recovery, online workload profiling, EASY backfilling, manual CLI, `ncursesw` TUI, and 7 CTest suites.
+2. **Next**: Distributed multi-locality execution over HPX (`hpx::components` worker agents and AGAS/parcelport dispatch), persistent write-ahead job spooling, and Linux `cgroups v2` resource isolation.
