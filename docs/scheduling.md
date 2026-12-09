@@ -14,49 +14,23 @@ The `JobQueue` holds submitted jobs waiting for scheduling evaluation:
 
 * **Priority-Aware Ordering**: Workloads with higher priority integer values are placed ahead of lower-priority jobs.
 * **Stable FIFO Preservation**: For jobs of equal priority, submission order is strictly preserved.
-* **Direct Inspection & Removal**: Supports queue iteration, peek, pop, and removal by job ID (e.g. for cancellation).
+* **Direct Inspection & Removal**: Supports queue iteration, peek, pop, and removal by job ID.
 
 ---
 
-## 3. V0 Scheduling Loop (`Scheduler`)
+## 3. Matchmaking: Requirements & Rank (`Scheduler`)
 
-The V0 scheduler implements a First-Fit scheduling policy over priority-ordered pending jobs:
+Modeled after HTCondor ClassAd matchmaking (`Requirements` and `Rank`) and Slurm resource selection:
 
-```text
-               ┌──────────────────┐
-               │    JobQueue      │
-               └────────┬─────────┘
-                        │
-                  (Priority Pop)
-                        │
-                        ▼
-               ┌──────────────────┐
-               │    Scheduler     │
-               └────────┬─────────┘
-                        │
-               Scan Registered Nodes
-                        │
-                  Can Node Fit?
-                   /         \
-                 YES          NO
-                  │            │
-                  ▼            ▼
-             Allocate     Remain in Queue
-             Resources    (Next Cycle)
-                  │
-                  ▼
-             Job State -> RUNNING
-                  │
-                  ▼
-             Return Allocation(Job, Node)
-```
+### Requirements (Eligibility Filtering)
+A node is eligible for a job only if `node->can_fit(*job)` holds:
+1. Node is in `NodeState::READY`.
+2. Partition matches if the job specifies `required_partition`.
+3. Node possesses all tags in `required_features`.
+4. Node `Resource` has sufficient available CPUs, memory, and GPUs.
 
-### Steps in `schedule_cycle()`:
-1. Inspect pending jobs in priority order.
-2. For each idle job, search registered compute nodes for the first node satisfying `node->can_fit(*job)`.
-3. If a suitable node is found:
-   * Allocate resources on node (`node->allocate(*job)`).
-   * Transition job lifecycle state to `RUNNING` (`job->mark_running()`).
-   * Record `Allocation{job, node}`.
-   * Remove job from the pending queue.
-4. If no node satisfies the request, the job remains in the queue for subsequent scheduling cycles.
+### Rank (Node Selection Policies)
+Among eligible nodes, `Scheduler` selects a target using the configured `SchedulingPolicy`:
+* `FIRST_FIT`: Selects the first eligible node in registration order.
+* `BEST_FIT`: Bin-packing — selects the eligible node with the fewest remaining free resources after placement, preserving large contiguous nodes for heavy workloads.
+* `LEAST_LOADED`: Spread — selects the eligible node with the most remaining free resources to balance cluster load.

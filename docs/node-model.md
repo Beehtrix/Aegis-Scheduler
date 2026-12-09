@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-A node represents a compute entity capable of executing jobs. Compute nodes own resources (CPUs and memory) and maintain an operational state.
+A node represents a compute entity capable of executing jobs. Compute nodes own resources (CPUs, memory, and GPUs), belong to a partition, expose hardware feature tags, and maintain an operational state.
 
 ---
 
@@ -12,28 +12,29 @@ The `Resource` component tracks compute capacity and allocations:
 
 ```text
 Resource
- ├── total_cpus
- ├── available_cpus
- ├── total_memory (MB)
- └── available_memory (MB)
+ ├── total_cpus / available_cpus
+ ├── total_memory / available_memory (MB)
+ └── total_gpus / available_gpus
 ```
 
 ### Invariants & Validation
 
-1. **Over-allocation Prevention**: `allocate(cpus, memory)` verifies `available_cpus >= cpus` and `available_memory >= memory` before committing resources.
-2. **Release Validation**: `release(cpus, memory)` prevents reclaiming more resources than total capacity (`available + released <= total`).
+1. **Over-allocation Prevention**: `allocate(cpus, memory, gpus)` verifies `available >= requested` across every resource dimension before committing resources.
+2. **Release Validation**: `release(cpus, memory, gpus)` prevents reclaiming more resources than total capacity (`available + released <= total`).
 
 ---
 
 ## 3. Node Model (`Node`)
 
-A node owns a `Resource` instance, maintains an operational state, and enforces node-level availability:
+A node owns a `Resource` instance, maintains an operational state, and advertises placement attributes:
 
 ```text
 Node
  ├── ID / Name
+ ├── Partition (e.g., default, cpu, gpu)
+ ├── Features (e.g., avx512, a100, nvlink)
  ├── State (READY, DRAINING, DOWN)
- └── Resource (CPU + Memory capacity)
+ └── Resource (CPU + Memory + GPU capacity)
 ```
 
 ### Node States
@@ -44,5 +45,5 @@ Node
 
 ### Separation of Responsibilities
 
-* **Node Role**: The node verifies fit (`can_fit(job)`) and performs allocation/release accounting on its owned `Resource`.
-* **Scheduler Role**: The node does **not** decide which job gets scheduled. All arbitration and job selection decisions remain exclusively in the `Scheduler`.
+* **Node Role**: The node verifies fit (`can_fit(job)` checks `READY` state, partition, required features, and resource capacity) and performs allocation/release accounting on its owned `Resource`.
+* **Scheduler Role**: The node does **not** decide which job gets scheduled. All arbitration and ranking decisions remain exclusively in the `Scheduler`.

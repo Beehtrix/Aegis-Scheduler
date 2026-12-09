@@ -171,3 +171,15 @@ Aegis uses HPX (`HPX::hpx` and `HPX::wrap_main`) under C++20 as its asynchronous
 **Reason**
 
 Provides a standards-conforming Asynchronous Many-Task runtime foundation for concurrent scheduling and future distributed multi-node execution.
+
+---
+
+## Decision 015 — Requirements/Rank matchmaking, GPU resources, and CTest suite
+
+**Decision**
+
+Extended `Resource` and `Node` to support GPUs, partitions, and hardware feature tags, upgraded `Scheduler` with `FIRST_FIT`, `BEST_FIT`, and `LEAST_LOADED` ranking policies, and extracted `aegis_core` as a static library tested by an automated CTest suite under `tests/`.
+
+**Reason**
+
+Separating eligibility constraints (`Requirements`) from node selection scoring (`Rank`) mirrors HTCondor ClassAd matchmaking and Slurm TRES selection, while CTest unit and integration tests lock in core invariants before distributed execution is introduced.
