@@ -13,6 +13,7 @@
 #include "job_monitor.h"
 #include "failure_detector.h"
 #include "recovery_manager.h"
+#include "workload_profiler.h"
 
 #include <iostream>
 #include <memory>
@@ -66,6 +67,7 @@ int main() {
     Executor executor;
     JobMonitor monitor;
     RecoveryManager recovery_manager;
+    WorkloadProfiler profiler;
     JobQueue queue;
 
     std::vector<std::shared_ptr<Job>> all_jobs;
@@ -112,9 +114,16 @@ int main() {
     while (!queue.empty() || monitor.has_active_jobs() || !held_jobs.empty()) {
         std::cout << ">>> Iteration " << iteration++ << " <<<\n";
 
-        // Step A: Schedule waiting jobs and launch them concurrently as HPX tasks
+        // Step A: Schedule waiting jobs (with proactive sizing + priority aging) and launch via HPX
         if (!queue.empty()) {
-            auto allocations = scheduler.schedule_cycle(queue);
+            for (const auto& j : queue.get_jobs()) {
+                if (profiler.apply_proactive_sizing(*j)) {
+                    std::cout << "Profiler: Proactively bumped [Job " << j->get_id()
+                              << "] time limit to " << j->get_time_limit_ms() << "ms\n";
+                }
+            }
+            auto allocations = scheduler.schedule_cycle(queue, 1000 /* backfill slack ms */);
+            queue.age_jobs(1); // Prevent starvation of remaining queued jobs
             if (!allocations.empty()) {
                 std::cout << "Scheduler Cycle: Placed " << allocations.size() << " job(s):\n";
 
@@ -159,10 +168,12 @@ int main() {
             std::cout << "Monitor Events Detected (" << events.size() << "):\n";
             for (const auto& event : events) {
                 std::cout << "  " << event.to_string_summary() << "\n";
-                if (event.type == MonitoringEventType::HELD ||
-                    event.type == MonitoringEventType::TIMEOUT) {
-                    auto it = job_registry.find(event.job_id);
-                    if (it != job_registry.end() && it->second->get_state() == JobState::HELD) {
+                auto it = job_registry.find(event.job_id);
+                if (it != job_registry.end()) {
+                    profiler.record_outcome(*it->second);
+                    if ((event.type == MonitoringEventType::HELD ||
+                         event.type == MonitoringEventType::TIMEOUT) &&
+                        it->second->get_state() == JobState::HELD) {
                         held_jobs.push_back(it->second);
                     }
                 }

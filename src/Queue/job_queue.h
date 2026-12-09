@@ -23,6 +23,7 @@ public:
     std::shared_ptr<Job> pop();
     std::shared_ptr<Job> peek() const;
     bool remove(int job_id);
+    void age_jobs(int delta = 1);
 
     // Inspection
     bool empty() const;

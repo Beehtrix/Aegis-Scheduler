@@ -31,7 +31,9 @@ add_library(aegis_core STATIC
         src/Failure/failure_detector.cpp
         src/Recovery/recovery_action.h
         src/Recovery/recovery_manager.h
-        src/Recovery/recovery_manager.cpp)
+        src/Recovery/recovery_manager.cpp
+        src/Profiler/workload_profiler.h
+        src/Profiler/workload_profiler.cpp)
 
 target_include_directories(aegis_core PUBLIC
         src/Job
@@ -42,7 +44,8 @@ target_include_directories(aegis_core PUBLIC
         src/Execution
         src/Monitoring
         src/Failure
-        src/Recovery)
+        src/Recovery
+        src/Profiler)
 
 add_executable(Aegis_Scheduler main.cpp)
 target_link_libraries(Aegis_Scheduler PRIVATE aegis_core HPX::hpx HPX::wrap_main)
@@ -54,7 +57,8 @@ set(AEGIS_TEST_TARGETS
         test_resource_node
         test_queue_scheduler
         test_failure_recovery
-        test_execution_monitor)
+        test_execution_monitor
+        test_profiler_backfill)
 
 foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
     add_executable(${TEST_NAME} tests/${TEST_NAME}.cpp)

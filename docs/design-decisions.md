@@ -183,3 +183,15 @@ Extended `Resource` and `Node` to support GPUs, partitions, and hardware feature
 **Reason**
 
 Separating eligibility constraints (`Requirements`) from node selection scoring (`Rank`) mirrors HTCondor ClassAd matchmaking and Slurm TRES selection, while CTest unit and integration tests lock in core invariants before distributed execution is introduced.
+
+---
+
+## Decision 016 — Online WorkloadProfiler, Priority Aging, and EASY Backfilling
+
+**Decision**
+
+Added `WorkloadProfiler` to track per-executable runtime EMA and peak bounds for proactive time-limit sizing, alongside `JobQueue::age_jobs()` and bounded EASY backfilling in `Scheduler::schedule_cycle()`.
+
+**Reason**
+
+Mitigates walltime underprediction before dispatch (avoiding wasted timeout cycles), prevents starvation of low-priority jobs, and improves cluster utilization when large head-of-line jobs are blocked.

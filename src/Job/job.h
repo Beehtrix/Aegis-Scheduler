@@ -78,6 +78,7 @@ public:
     int get_requested_memory() const;
     int get_requested_gpus() const;
     int get_priority() const;
+    void boost_priority(int delta);
     int64_t get_time_limit_ms() const;
     void set_time_limit_ms(int64_t time_limit_ms);
 

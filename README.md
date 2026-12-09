@@ -1,50 +1,83 @@
-# Aegis
+# Aegis Scheduler
 
-## Brief
+Aegis is a C++20 HPC job scheduling and self-healing orchestration system built on the **HPX (High Performance ParalleX)** asynchronous many-task runtime, inspired by **HTCondor** (Job ClassAds, `HELD` quarantine, Requirements/Rank matchmaking) and **Slurm** (`TRES` consumable resource tracking, priority aging, backfilling).
 
-Aegis is a C++ based HPC job scheduling system designed to evolve into an agentic, self-healing HPC orchestration system.
+---
 
-The project begins with the fundamentals of job scheduling and resource management, with the goal of progressively extending from single-node scheduling to distributed and heterogeneous HPC environments.
+## Implemented Architecture
 
-## What is V0?
+```text
+Job Description & Constraints (CPU, Memory, GPU, Partition, Features)
+      |
+      v
+JobQueue (Priority-ordered + Stable FIFO + Priority Aging)
+      |
+      v
+WorkloadProfiler (Online EMA Runtime Learning & Proactive Sizing)
+      |
+      v
+Scheduler (Requirements Filtering + FIRST_FIT / BEST_FIT / LEAST_LOADED + EASY Backfill)
+      |
+      v
+Node & Resource (Consumable CPU/Memory/GPU Accounting & Operational States)
+      |
+      v
+Executor (HPX hpx::async / hpx::when_all + POSIX fork/execvp)
+      |
+      v
+JobMonitor (Non-blocking waitpid WNOHANG + Timeout Enforcement + Resource Reclamation)
+      |
+      v
+FailureDetector (APPLICATION_ERROR, CRASH_SIGNAL, EXECUTION_ERROR, TIMEOUT, SYSTEM_ERROR)
+      |
+      v
+RecoveryManager (Automated Retry with Wall-Clock Bump / HELD Quarantine)
+```
 
-V0 focuses on implementing the core principles of HPC job scheduling from the ground up.
+---
 
-The development will progress incrementally:
+## Project Structure
 
-1. **Single-node CPU scheduling**
+```text
+Aegis-Scheduler/
+├── CMakeLists.txt
+├── main.cpp                    # HPX-driven scheduler, monitor, profiler & recovery loop
+├── src/
+│   ├── Job/                    # Job model, JobState lifecycle & transition invariants
+│   ├── Resource/               # Consumable CPU, Memory, and GPU accounting
+│   ├── Node/                   # Compute node identity, state, partitions & feature tags
+│   ├── Queue/                  # Priority-ordered JobQueue with aging
+│   ├── Scheduler/              # Requirements/Rank matchmaking & EASY backfilling
+│   ├── Execution/              # Non-blocking POSIX process launcher
+│   ├── Monitoring/             # Non-blocking waitpid(WNOHANG) monitor & telemetry events
+│   ├── Failure/                # Exit-code/signal/timeout classification & HELD policy
+│   ├── Recovery/               # Automated diagnosis, time-limit bump & retry manager
+│   └── Profiler/               # Online EMA runtime profiler & proactive sizing
+├── tests/                      # CTest unit and integration test suite
+└── docs/                       # Architecture, lifecycle, matchmaking, recovery & research docs
+```
 
-    * Job submission
-    * Job queues
-    * Scheduling policies
-    * CPU resource allocation
-    * Job execution and state tracking
+---
 
-2. **Multi-node CPU scheduling**
+## Building and Running
 
-    * Node-level resource management
-    * Distributed job placement
-    * Communication between scheduler and compute nodes
+### Prerequisites
+* CMake >= 3.20
+* C++20 compiler (GCC or Clang)
+* HPX 2.0.0 installed and discoverable via `find_package(HPX REQUIRED)`
 
-3. **GPU scheduling**
+### Build, Test, and Run
 
-    * GPU resource representation
-    * GPU-aware job allocation
-    * Heterogeneous CPU/GPU workloads
+```bash
+cmake -B build
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+./build/Aegis_Scheduler
+```
 
-The initial implementation will deliberately focus on the fundamental scheduling and resource-management mechanisms before introducing higher-level capabilities.
+---
 
-## Long-Term Direction
+## Roadmap
 
-Aegis is intended to eventually evolve beyond conventional scheduling into an intelligent HPC orchestration system capable of:
-
-* Generating execution/job scripts
-* Monitoring workloads and system state
-* Detecting failures and abnormal behavior
-* Diagnosing failures
-* Taking corrective actions
-* Retrying or rescheduling workloads
-* Learning from previous executions
-* Providing agentic decision-making for workload management
-
-These capabilities are **future stages of Aegis** and are not part of the initial V0 implementation.
+1. **Completed**: Single-node & heterogeneous multi-node model (CPU, Memory, GPU, partitions, features), HPX asynchronous runtime, non-blocking monitoring, failure detection, automated recovery, online workload profiling, EASY backfilling, and CTest suite.
+2. **Next**: Distributed multi-locality execution over HPX (`hpx::components` worker agents and AGAS/parcelport dispatch), persistent write-ahead job spooling, and cgroups resource isolation.

@@ -51,6 +51,17 @@ bool JobQueue::remove(int job_id) {
     return false;
 }
 
+void JobQueue::age_jobs(int delta) {
+    if (delta <= 0) {
+        return;
+    }
+    for (auto& job : jobs_) {
+        if (job) {
+            job->boost_priority(delta);
+        }
+    }
+}
+
 bool JobQueue::empty() const {
     return jobs_.empty();
 }

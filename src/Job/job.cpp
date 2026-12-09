@@ -66,6 +66,12 @@ int Job::get_priority() const {
     return priority_;
 }
 
+void Job::boost_priority(int delta) {
+    if (delta > 0) {
+        priority_ += delta;
+    }
+}
+
 int64_t Job::get_time_limit_ms() const {
     return time_limit_ms_;
 }

@@ -55,5 +55,7 @@ public:
     const std::vector<std::shared_ptr<Node>>& get_nodes() const;
 
     // Scheduling Cycle
-    std::vector<Allocation> schedule_cycle(JobQueue& queue);
+    // When head_of_line_slack_ms >= 0 and the top-priority job cannot fit,
+    // EASY backfilling only places subsequent jobs whose time_limit_ms fits within the slack window.
+    std::vector<Allocation> schedule_cycle(JobQueue& queue, int64_t head_of_line_slack_ms = -1);
 };

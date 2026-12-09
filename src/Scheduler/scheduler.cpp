@@ -60,9 +60,10 @@ std::shared_ptr<Node> Scheduler::select_node(const Job& job) const {
     return best_node;
 }
 
-std::vector<Allocation> Scheduler::schedule_cycle(JobQueue& queue) {
+std::vector<Allocation> Scheduler::schedule_cycle(JobQueue& queue, int64_t head_of_line_slack_ms) {
     std::vector<Allocation> allocations;
     std::vector<int> scheduled_job_ids;
+    bool head_blocked = false;
 
     // Iterate through queued jobs in priority order
     for (const auto& job : queue.get_jobs()) {
@@ -70,11 +71,23 @@ std::vector<Allocation> Scheduler::schedule_cycle(JobQueue& queue) {
             continue;
         }
 
+        // EASY Backfill guard: if the head-of-line job is blocked, only backfill
+        // smaller jobs with a bounded time_limit_ms that fits within the slack window.
+        if (head_blocked && head_of_line_slack_ms >= 0) {
+            int64_t limit = job->get_time_limit_ms();
+            if (limit <= 0 || limit > head_of_line_slack_ms) {
+                continue;
+            }
+        }
+
         auto chosen_node = select_node(*job);
         if (chosen_node && chosen_node->allocate(*job)) {
             job->mark_running();
             allocations.push_back(Allocation{job, chosen_node});
             scheduled_job_ids.push_back(job->get_id());
+        } else if (scheduled_job_ids.empty()) {
+            // Highest-priority IDLE job could not be placed
+            head_blocked = true;
         }
     }
 
