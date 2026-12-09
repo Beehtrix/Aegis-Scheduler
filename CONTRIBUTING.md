@@ -52,7 +52,20 @@ If a source file approaches 500 lines, decompose it into smaller single-purpose 
 
 ---
 
-## 3. Pull Request Expectations
+## 3. Developer Certificate of Origin (DCO) & PR Expectations
+
+All pull requests must comply with the [Developer Certificate of Origin (DCO)](https://developercertificate.org/).
+Every commit must include a `Signed-off-by` trailer certifying you have the right to submit the contribution under the project's license:
+
+```bash
+git commit -s -m "feat(scheduler): describe your change"
+```
+
+If you forgot to sign off existing commits on your branch, run:
+
+```bash
+git rebase --signoff main
+```
 
 1. Fork the repository and create a topic branch from `main`.
 2. Add or update unit/integration tests in `tests/` using `AEGIS_CHECK(...)` from `tests/test_common.h` (never `cassert`, which compiles out under `-DNDEBUG` Release builds).
