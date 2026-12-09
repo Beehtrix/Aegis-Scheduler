@@ -29,7 +29,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y doxygen graphviz
 
       - name: Build Doxygen Documentation
-        run: mkdir -p build/docs && doxygen Doxyfile
+        run: |
+          mkdir -p build/docs/html/assets
+          doxygen Doxyfile
+          cp assets/banner.png build/docs/html/assets/banner.png
 
       - name: Setup Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
