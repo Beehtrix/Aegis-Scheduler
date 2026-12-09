@@ -19,6 +19,7 @@ BUILTIN_STL_SUPPORT    = YES
 
 GENERATE_HTML          = YES
 HTML_OUTPUT            = html
+HTML_COLORSTYLE        = TOGGLE
 GENERATE_LATEX         = NO
 
 HAVE_DOT               = YES
