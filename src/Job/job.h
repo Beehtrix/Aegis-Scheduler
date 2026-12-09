@@ -11,15 +11,13 @@
  * @brief Represents a compute job and its lifecycle/execution state.
  * 
  * In addition to workload specification and resource requests,
- * Job tracks runtime accounting metadata (similar to Slurm job records
- * and HTCondor Job ClassAd attributes):
- * - Assigned process ID (PID)
- * - Assigned compute node ID
+ * Job tracks runtime accounting metadata and placement requirements
+ * (similar to Slurm job records and HTCondor Job ClassAd attributes):
+ * - CPU, memory, and GPU requirements
+ * - Partition and node feature constraints
+ * - Assigned process ID (PID) and compute node ID
  * - Start and completion timestamps
- * - Process exit code
- * - Diagnostic failure classification and hold reason
- * - Maximum runtime limit (time limit in ms, 0 = unlimited)
- * - Retry accounting (retry_count, max_retries)
+ * - Process exit code, failure diagnostics, and retry accounting
  */
 class Job
 {
@@ -32,7 +30,12 @@ private:
 
     int requested_cpus_;
     int requested_memory_;
+    int requested_gpus_;
     int priority_;
+
+    // Placement constraints (HTCondor Requirements / Slurm constraints)
+    std::string required_partition_;
+    std::vector<std::string> required_features_;
 
     JobState state_;
 
@@ -60,7 +63,10 @@ public:
         int requested_memory,
         int priority,
         int64_t time_limit_ms = 0,
-        int max_retries = 0);
+        int max_retries = 0,
+        int requested_gpus = 0,
+        std::string required_partition = "",
+        std::vector<std::string> required_features = {});
 
     // Getters
     int get_id() const;
@@ -70,9 +76,16 @@ public:
 
     int get_requested_cpus() const;
     int get_requested_memory() const;
+    int get_requested_gpus() const;
     int get_priority() const;
     int64_t get_time_limit_ms() const;
     void set_time_limit_ms(int64_t time_limit_ms);
+
+    // Placement constraint getters/setters
+    const std::string& get_required_partition() const;
+    void set_required_partition(std::string partition);
+    const std::vector<std::string>& get_required_features() const;
+    void add_required_feature(std::string feature);
 
     JobState get_state() const;
 

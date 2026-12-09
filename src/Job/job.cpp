@@ -9,14 +9,20 @@ Job::Job(int id,
          int requested_memory,
          int priority,
          int64_t time_limit_ms,
-         int max_retries)
+         int max_retries,
+         int requested_gpus,
+         std::string required_partition,
+         std::vector<std::string> required_features)
     : id_(id),
       owner_(std::move(owner)),
       executable_(std::move(executable)),
       arguments_(std::move(arguments)),
       requested_cpus_(requested_cpus),
       requested_memory_(requested_memory),
+      requested_gpus_(requested_gpus > 0 ? requested_gpus : 0),
       priority_(priority),
+      required_partition_(std::move(required_partition)),
+      required_features_(std::move(required_features)),
       state_(JobState::IDLE),
       pid_(-1),
       assigned_node_id_(-1),
@@ -52,6 +58,10 @@ int Job::get_requested_memory() const {
     return requested_memory_;
 }
 
+int Job::get_requested_gpus() const {
+    return requested_gpus_;
+}
+
 int Job::get_priority() const {
     return priority_;
 }
@@ -62,6 +72,24 @@ int64_t Job::get_time_limit_ms() const {
 
 void Job::set_time_limit_ms(int64_t time_limit_ms) {
     time_limit_ms_ = time_limit_ms > 0 ? time_limit_ms : 0;
+}
+
+const std::string& Job::get_required_partition() const {
+    return required_partition_;
+}
+
+void Job::set_required_partition(std::string partition) {
+    required_partition_ = std::move(partition);
+}
+
+const std::vector<std::string>& Job::get_required_features() const {
+    return required_features_;
+}
+
+void Job::add_required_feature(std::string feature) {
+    if (!feature.empty()) {
+        required_features_.push_back(std::move(feature));
+    }
 }
 
 JobState Job::get_state() const {

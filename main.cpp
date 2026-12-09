@@ -55,11 +55,11 @@ int main() {
     std::cout << "=========================================================\n";
     std::cout << "HPX Worker OS Threads: " << hpx::get_num_worker_threads() << "\n\n";
 
-    // 1. Initialize Compute Nodes
-    auto node1 = std::make_shared<Node>(1, "compute-node-01", 4, 8192);
-    auto node2 = std::make_shared<Node>(2, "compute-node-02", 4, 8192);
+    // 1. Initialize Heterogeneous Compute Nodes (CPU, Memory, GPU, Partition, Features)
+    auto node1 = std::make_shared<Node>(1, "cpu-node-01", 4, 8192, 0, "cpu", std::vector<std::string>{"avx2"});
+    auto node2 = std::make_shared<Node>(2, "gpu-node-01", 8, 16384, 2, "gpu", std::vector<std::string>{"avx512", "a100"});
 
-    Scheduler scheduler;
+    Scheduler scheduler(SchedulingPolicy::BEST_FIT);
     scheduler.add_node(node1);
     scheduler.add_node(node2);
 
@@ -75,9 +75,10 @@ int main() {
     std::vector<RecoveryRecord> recovery_history;
 
     // 2. Submit Workloads
-    // Case 1: Clean successful completion (exit code 0)
+    // Case 1: GPU + Feature-constrained workload (requires 1 GPU + "a100" feature in "gpu" partition)
     auto job1 = std::make_shared<Job>(
-        1, "alice", "/bin/echo", std::vector<std::string>{"Simulation finished cleanly"}, 1, 1024, 50
+        1, "alice", "/bin/echo", std::vector<std::string>{"GPU training task finished cleanly"},
+        2, 2048, 50, 0, 0, 1, "gpu", std::vector<std::string>{"a100"}
     );
 
     // Case 2: Application-level failure (/bin/false -> exit 1 -> FAILED, unrecoverable)

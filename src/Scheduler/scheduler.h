@@ -7,6 +7,21 @@
 #include <memory>
 
 /**
+ * @brief Node selection ranking policy (HTCondor Rank / Slurm select policy).
+ * 
+ * - FIRST_FIT: Selects the first eligible node in registration order.
+ * - BEST_FIT: Bin-packing — prefers the eligible node with the fewest remaining
+ *             free resources (leaves larger contiguous capacity for big jobs).
+ * - LEAST_LOADED: Spread — prefers the eligible node with the most remaining
+ *                 free resources (balances workload across the cluster).
+ */
+enum class SchedulingPolicy {
+    FIRST_FIT,
+    BEST_FIT,
+    LEAST_LOADED
+};
+
+/**
  * @brief Represents a scheduled resource binding between a Job and a Node.
  */
 struct Allocation {
@@ -15,22 +30,25 @@ struct Allocation {
 };
 
 /**
- * @brief Core scheduler responsible for resource matching and job dispatch decisions.
+ * @brief Core scheduler responsible for resource matchmaking and job dispatch decisions.
  * 
- * In V0, implements First-Fit scheduling over priority-ordered pending jobs:
- * 1. Iterates through pending jobs in priority order.
- * 2. Scans registered compute nodes for the first node with sufficient capacity.
- * 3. Allocates node resources and transitions the job state to RUNNING.
- * 4. Yields allocations to the execution layer.
- * 
- * Separates scheduling policy/matchmaking from node resource management and job definition.
+ * Evaluates pending jobs in priority order against compute nodes using
+ * HTCondor-style Requirements (node->can_fit: READY state, partition, features, CPU/Mem/GPU)
+ * and Rank (SchedulingPolicy: FIRST_FIT, BEST_FIT, LEAST_LOADED).
  */
 class Scheduler {
 private:
     std::vector<std::shared_ptr<Node>> nodes_;
+    SchedulingPolicy policy_;
+
+    std::shared_ptr<Node> select_node(const Job& job) const;
 
 public:
-    Scheduler() = default;
+    explicit Scheduler(SchedulingPolicy policy = SchedulingPolicy::FIRST_FIT);
+
+    // Policy configuration
+    SchedulingPolicy get_policy() const;
+    void set_policy(SchedulingPolicy policy);
 
     // Node Registration
     void add_node(std::shared_ptr<Node> node);

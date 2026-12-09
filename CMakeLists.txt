@@ -6,19 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(HPX REQUIRED)
 
-include_directories(
-    src/Job
-    src/Resource
-    src/Node
-    src/Queue
-    src/Scheduler
-    src/Execution
-    src/Monitoring
-    src/Failure
-    src/Recovery
-)
-
-add_executable(Aegis_Scheduler
+add_library(aegis_core STATIC
         src/Job/job_state.h
         src/Job/job_state.cpp
         src/Job/job.h
@@ -43,7 +31,33 @@ add_executable(Aegis_Scheduler
         src/Failure/failure_detector.cpp
         src/Recovery/recovery_action.h
         src/Recovery/recovery_manager.h
-        src/Recovery/recovery_manager.cpp
-        main.cpp)
+        src/Recovery/recovery_manager.cpp)
 
-target_link_libraries(Aegis_Scheduler PRIVATE HPX::hpx HPX::wrap_main)
+target_include_directories(aegis_core PUBLIC
+        src/Job
+        src/Resource
+        src/Node
+        src/Queue
+        src/Scheduler
+        src/Execution
+        src/Monitoring
+        src/Failure
+        src/Recovery)
+
+add_executable(Aegis_Scheduler main.cpp)
+target_link_libraries(Aegis_Scheduler PRIVATE aegis_core HPX::hpx HPX::wrap_main)
+
+enable_testing()
+
+set(AEGIS_TEST_TARGETS
+        test_job
+        test_resource_node
+        test_queue_scheduler
+        test_failure_recovery
+        test_execution_monitor)
+
+foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
+    add_executable(${TEST_NAME} tests/${TEST_NAME}.cpp)
+    target_link_libraries(${TEST_NAME} PRIVATE aegis_core)
+    add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
+endforeach()
