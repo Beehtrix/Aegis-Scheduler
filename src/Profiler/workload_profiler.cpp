@@ -74,3 +74,7 @@ const WorkloadStats* WorkloadProfiler::get_stats(const std::string& executable) 
     }
     return &it->second;
 }
+
+const std::unordered_map<std::string, WorkloadStats>& WorkloadProfiler::get_all_stats() const {
+    return stats_by_exec_;
+}

@@ -63,4 +63,5 @@ public:
     bool apply_proactive_sizing(Job& job) const;
 
     const WorkloadStats* get_stats(const std::string& executable) const;
+    const std::unordered_map<std::string, WorkloadStats>& get_all_stats() const;
 };

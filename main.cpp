@@ -74,22 +74,35 @@ int main(int argc, char* argv[]) {
 
     std::string mode = (argc > 1) ? argv[1] : "--cli";
 
-    if (mode == "--topo") {
+    if (mode == "--topo" || mode == "topo") {
         std::cout << engine.get_topology().to_string_tree();
         return 0;
     }
-    if (mode == "--demo") {
+    if (mode == "--nodes" || mode == "nodes") {
+        for (const auto& node : engine.get_nodes()) {
+            std::cout << node->to_string_summary() << "\n";
+        }
+        return 0;
+    }
+    if (mode == "--exec" || mode == "exec") {
+        std::vector<std::string> exec_args;
+        for (int i = 2; i < argc; ++i) {
+            exec_args.emplace_back(argv[i]);
+        }
+        return AegisCLI::run_oneshot_exec(engine, exec_args);
+    }
+    if (mode == "--demo" || mode == "demo") {
         return run_automated_demo(engine, hpx_threads);
     }
-    if (mode == "--tui") {
+    if (mode == "--tui" || mode == "tui") {
         AegisTUI::run(engine, hpx_threads);
         return 0;
     }
-    if (mode == "--cli") {
+    if (mode == "--cli" || mode == "cli") {
         AegisCLI::run(engine, hpx_threads);
         return 0;
     }
 
-    std::cout << "Usage: Aegis_Scheduler [--cli | --tui | --demo | --topo]\n";
+    std::cout << "Usage: Aegis_Scheduler [cli | tui | demo | topo | nodes | exec [flags] -- <cmd> [args...]]\n";
     return 1;
 }

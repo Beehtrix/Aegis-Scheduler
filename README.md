@@ -78,17 +78,21 @@ cmake -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 
-# Launch interactive CLI (default)
-./build/Aegis_Scheduler --cli
+# Launch interactive manual CLI (default)
+./build/Aegis_Scheduler cli
+
+# One-shot manual job execution from shell
+./build/Aegis_Scheduler exec --cpus 2 --mem 1024 -- /bin/echo "Hello Aegis"
 
 # Launch live ncurses hwloc dashboard
-./build/Aegis_Scheduler --tui
+./build/Aegis_Scheduler tui
 
-# Print discovered hwloc hardware topology
-./build/Aegis_Scheduler --topo
+# Print discovered hwloc hardware topology or node list
+./build/Aegis_Scheduler topo
+./build/Aegis_Scheduler nodes
 
 # Run automated HPX end-to-end demonstration
-./build/Aegis_Scheduler --demo
+./build/Aegis_Scheduler demo
 ```
 
 ---

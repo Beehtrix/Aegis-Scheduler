@@ -267,6 +267,11 @@ std::vector<std::string> ClusterEngine::get_recent_logs(size_t max_lines) const 
     return std::vector<std::string>(event_log_.end() - max_lines, event_log_.end());
 }
 
+std::unordered_map<std::string, WorkloadStats> ClusterEngine::get_profiler_snapshot() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return profiler_.get_all_stats();
+}
+
 size_t ClusterEngine::pending_count() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return queue_.size();
