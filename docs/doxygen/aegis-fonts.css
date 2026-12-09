@@ -1,0 +1,24 @@
+/* Aegis Scheduler - Clean Typography Lock for doxygen-awesome-css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root,
+html,
+html:not(.light-mode) {
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-family-monospace: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body,
+#top,
+#side-nav,
+.contents {
+    font-family: var(--font-family);
+}
+
+code,
+pre,
+.fragment,
+.memproto,
+.memname {
+    font-family: var(--font-family-monospace);
+}
