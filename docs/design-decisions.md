@@ -207,3 +207,15 @@ Added `HwlocTopology` using `libhwloc` to discover real host sockets, NUMA domai
 **Reason**
 
 Grounding local node capacity in real `hwloc` hardware discovery eliminates hardcoded host specs, while an `ncurses` TUI works seamlessly over both local terminals and SSH HPC sessions alongside a scriptable CLI.
+
+---
+
+## Decision 018 — StateStore Persistence and Dynamic Backfill Slack
+
+**Decision**
+
+Added `StateStore` (`src/Persistence/`) to persist and restore `WorkloadProfiler` EMA telemetry and queued/held `Job` records, and added `JobMonitor::estimate_min_remaining_ms()` to compute dynamic EASY backfill slack from active running jobs.
+
+**Reason**
+
+Ensures learned workload profiles and pending/quarantined jobs survive scheduler restarts, and replaces static backfill slack guesses with live remaining-time bounds.

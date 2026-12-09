@@ -64,4 +64,5 @@ public:
 
     const WorkloadStats* get_stats(const std::string& executable) const;
     const std::unordered_map<std::string, WorkloadStats>& get_all_stats() const;
+    void import_stats(const std::string& executable, const WorkloadStats& stats);
 };

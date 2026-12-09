@@ -1,4 +1,5 @@
 #include "cluster_engine.h"
+#include "state_store.h"
 #include <signal.h>
 #include <sstream>
 #include <algorithm>
@@ -190,7 +191,10 @@ std::vector<Allocation> ClusterEngine::schedule_and_launch_step(int64_t backfill
         }
     }
 
-    auto allocations = scheduler_.schedule_cycle(queue_, backfill_slack_ms);
+    int64_t effective_slack = (backfill_slack_ms >= 0)
+                                  ? backfill_slack_ms
+                                  : monitor_.estimate_min_remaining_ms();
+    auto allocations = scheduler_.schedule_cycle(queue_, effective_slack);
     queue_.age_jobs(1);
 
     std::vector<Allocation> launched;
@@ -242,6 +246,36 @@ std::vector<MonitoringEvent> ClusterEngine::poll_and_recover_step() {
 bool ClusterEngine::has_pending_or_active() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return !queue_.empty() || monitor_.has_active_jobs();
+}
+
+bool ClusterEngine::save_state(const std::string& prefix) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    bool ok1 = StateStore::save_profiler(prefix + ".profiler", profiler_.get_all_stats());
+    bool ok2 = StateStore::save_jobs(prefix + ".jobs", all_jobs_);
+    return ok1 && ok2;
+}
+
+bool ClusterEngine::load_state(const std::string& prefix) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    bool ok_prof = StateStore::load_profiler(prefix + ".profiler", profiler_);
+    auto loaded_jobs = StateStore::load_jobs(prefix + ".jobs");
+    int max_id = next_job_id_ - 1;
+    for (const auto& j : loaded_jobs) {
+        if (!j) continue;
+        if (job_registry_.find(j->get_id()) != job_registry_.end()) continue;
+        all_jobs_.push_back(j);
+        job_registry_[j->get_id()] = j;
+        if (j->get_state() == JobState::IDLE) {
+            queue_.submit(j);
+        }
+        if (j->get_id() > max_id) max_id = j->get_id();
+    }
+    next_job_id_ = max_id + 1;
+    if (ok_prof || !loaded_jobs.empty()) {
+        append_log("StateStore: Loaded " + std::to_string(loaded_jobs.size()) + " job(s) from " + prefix);
+        return true;
+    }
+    return false;
 }
 
 HardwareTopology ClusterEngine::get_topology() const {

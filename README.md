@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="banner.png" alt="Aegis Scheduler Banner" width="100%" />
+  <img src="assets/banner.png" alt="Aegis Scheduler Banner" width="100%" />
 </p>
 
 <p align="center">
@@ -68,7 +68,8 @@ RecoveryManager (Automated Retry with Wall-Clock Bump / HELD Quarantine)
 ```text
 Aegis-Scheduler/
 ├── CMakeLists.txt
-├── banner.png
+├── assets/
+│   └── banner.png
 ├── main.cpp                    # Entry point (cli, tui, exec, topo, nodes, demo)
 ├── src/
 │   ├── Job/                    # Job model, JobState lifecycle & transition invariants
@@ -82,6 +83,7 @@ Aegis-Scheduler/
 │   ├── Recovery/               # Automated diagnosis, time-limit bump & retry manager
 │   ├── Profiler/               # Online EMA runtime profiler & proactive sizing
 │   ├── Topology/               # Real host hardware discovery via libhwloc
+│   ├── Persistence/            # StateStore for Job & WorkloadProfiler persistence
 │   ├── Cluster/                # Unified thread-safe ClusterEngine control plane
 │   ├── CLI/                    # Manual & interactive operator shell
 │   └── TUI/                    # Live ncursesw terminal dashboard

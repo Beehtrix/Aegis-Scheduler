@@ -78,3 +78,9 @@ const WorkloadStats* WorkloadProfiler::get_stats(const std::string& executable) 
 const std::unordered_map<std::string, WorkloadStats>& WorkloadProfiler::get_all_stats() const {
     return stats_by_exec_;
 }
+
+void WorkloadProfiler::import_stats(const std::string& executable, const WorkloadStats& stats) {
+    if (!executable.empty()) {
+        stats_by_exec_[executable] = stats;
+    }
+}

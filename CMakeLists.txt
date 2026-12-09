@@ -39,6 +39,8 @@ add_library(aegis_core STATIC
         src/Profiler/workload_profiler.cpp
         src/Topology/hwloc_topology.h
         src/Topology/hwloc_topology.cpp
+        src/Persistence/state_store.h
+        src/Persistence/state_store.cpp
         src/Cluster/cluster_engine.h
         src/Cluster/cluster_engine.cpp)
 
@@ -54,6 +56,7 @@ target_include_directories(aegis_core PUBLIC
         src/Recovery
         src/Profiler
         src/Topology
+        src/Persistence
         src/Cluster
         ${HWLOC_INCLUDE_DIRS})
 
@@ -84,7 +87,8 @@ set(AEGIS_TEST_TARGETS
         test_failure_recovery
         test_execution_monitor
         test_profiler_backfill
-        test_hwloc_topology)
+        test_hwloc_topology
+        test_persistence)
 
 foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
     add_executable(${TEST_NAME} tests/${TEST_NAME}.cpp)

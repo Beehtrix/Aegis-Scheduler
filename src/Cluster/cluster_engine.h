@@ -79,10 +79,15 @@ public:
     SchedulingPolicy get_policy() const;
 
     // Single scheduling + launch + monitor + recovery cycle
-    std::vector<Allocation> schedule_and_launch_step(int64_t backfill_slack_ms = 1000);
+    // If backfill_slack_ms < 0, dynamically estimates slack from active running jobs.
+    std::vector<Allocation> schedule_and_launch_step(int64_t backfill_slack_ms = -1);
     std::vector<MonitoringEvent> poll_and_recover_step();
 
     bool has_pending_or_active() const;
+
+    // Persistence (StateStore)
+    bool save_state(const std::string& prefix = "aegis_state") const;
+    bool load_state(const std::string& prefix = "aegis_state");
 
     // Thread-safe Snapshot Accessors for CLI / TUI
     HardwareTopology get_topology() const;

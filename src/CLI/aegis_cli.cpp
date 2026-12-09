@@ -158,6 +158,7 @@ void print_help() {
               << "  drain <nid> | ready <nid> | down <nid>        Change node operational state\n"
               << "  policy <first_fit|best_fit|least_loaded>      Switch scheduling Rank policy\n"
               << "  stats                                         Show WorkloadProfiler EMA telemetry\n"
+              << "  save [prefix] | load [prefix]                 Persist/restore jobs & profiler state\n"
               << "  logs                                          Show recent scheduler/recovery events\n"
               << "  tui                                           Launch live ncurses dashboard\n"
               << "  quit | exit                                   Exit Aegis CLI\n";
@@ -422,6 +423,12 @@ void AegisCLI::run(ClusterEngine& engine, std::size_t hpx_worker_threads) {
             else std::cout << "Unknown policy. Use: first_fit | best_fit | least_loaded\n";
         } else if (cmd == "stats") {
             print_stats(engine);
+        } else if (cmd == "save") {
+            std::string prefix = (tokens.size() >= 2) ? tokens[1] : "aegis_state";
+            std::cout << (engine.save_state(prefix) ? "Saved state to " + prefix + ".*\n" : "Failed to save state.\n");
+        } else if (cmd == "load") {
+            std::string prefix = (tokens.size() >= 2) ? tokens[1] : "aegis_state";
+            std::cout << (engine.load_state(prefix) ? "Loaded state from " + prefix + ".*\n" : "Failed to load state.\n");
         } else if (cmd == "logs") {
             for (const auto& l : engine.get_recent_logs(25)) {
                 std::cout << "  " << l << "\n";

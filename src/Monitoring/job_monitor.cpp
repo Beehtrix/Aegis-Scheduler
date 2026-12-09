@@ -163,3 +163,18 @@ size_t JobMonitor::active_job_count() const {
 const std::vector<TrackedJob>& JobMonitor::get_tracked_jobs() const {
     return tracked_jobs_;
 }
+
+int64_t JobMonitor::estimate_min_remaining_ms() const {
+    int64_t min_rem = -1;
+    for (const auto& tracked : tracked_jobs_) {
+        if (!tracked.job) continue;
+        int64_t limit = tracked.job->get_time_limit_ms();
+        if (limit > 0) {
+            int64_t rem = std::max<int64_t>(0, limit - tracked.job->get_elapsed_time_ms());
+            if (min_rem < 0 || rem < min_rem) {
+                min_rem = rem;
+            }
+        }
+    }
+    return min_rem;
+}

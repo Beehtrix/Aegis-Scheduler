@@ -60,4 +60,11 @@ public:
      * @brief Access currently tracked active jobs.
      */
     const std::vector<TrackedJob>& get_tracked_jobs() const;
+
+    /**
+     * @brief Estimates minimum remaining time (ms) among currently running
+     * time-bounded jobs for dynamic EASY backfill slack calculation.
+     * Returns -1 if no running job has a finite time limit.
+     */
+    int64_t estimate_min_remaining_ms() const;
 };
