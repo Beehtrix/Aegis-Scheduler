@@ -4,7 +4,7 @@ project(Aegis_Scheduler)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(HPX REQUIRED)
+find_package(HPX QUIET)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(HWLOC REQUIRED hwloc)
 pkg_check_modules(NCURSES REQUIRED ncursesw)
@@ -75,8 +75,13 @@ target_include_directories(aegis_ui PUBLIC
 
 target_link_libraries(aegis_ui PUBLIC aegis_core ${NCURSES_LIBRARIES})
 
-add_executable(Aegis_Scheduler main.cpp)
-target_link_libraries(Aegis_Scheduler PRIVATE aegis_ui HPX::hpx HPX::wrap_main)
+if(HPX_FOUND)
+    message(STATUS "HPX found: building Aegis_Scheduler runtime binary")
+    add_executable(Aegis_Scheduler main.cpp)
+    target_link_libraries(Aegis_Scheduler PRIVATE aegis_ui HPX::hpx HPX::wrap_main)
+else()
+    message(STATUS "HPX not found: skipping Aegis_Scheduler binary; building aegis_core and CTest suite")
+endif()
 
 enable_testing()
 
@@ -100,6 +105,7 @@ endforeach()
 find_package(Doxygen QUIET)
 if(DOXYGEN_FOUND)
     add_custom_target(docs
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_SOURCE_DIR}/build/docs
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         COMMENT "Generating Doxygen API documentation into build/docs/html"
