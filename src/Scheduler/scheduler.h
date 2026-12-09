@@ -27,6 +27,7 @@ enum class SchedulingPolicy {
 struct Allocation {
     std::shared_ptr<Job> job;
     std::shared_ptr<Node> node;
+    uint64_t epoch = 0;
 };
 
 /**

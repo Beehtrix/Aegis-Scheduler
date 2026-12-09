@@ -88,7 +88,8 @@ set(AEGIS_TEST_TARGETS
         test_execution_monitor
         test_profiler_backfill
         test_hwloc_topology
-        test_persistence)
+        test_persistence
+        test_fault_injection)
 
 foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
     add_executable(${TEST_NAME} tests/${TEST_NAME}.cpp)

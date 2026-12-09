@@ -20,7 +20,8 @@ enum class MonitoringEventType {
     COMPLETED,
     FAILED,
     HELD,
-    TIMEOUT
+    TIMEOUT,
+    FENCED
 };
 
 inline std::string to_string(MonitoringEventType type) {
@@ -30,6 +31,7 @@ inline std::string to_string(MonitoringEventType type) {
         case MonitoringEventType::FAILED:    return "FAILED";
         case MonitoringEventType::HELD:      return "HELD";
         case MonitoringEventType::TIMEOUT:   return "TIMEOUT";
+        case MonitoringEventType::FENCED:    return "FENCED";
     }
     return "UNKNOWN";
 }
@@ -46,6 +48,7 @@ struct MonitoringEvent {
     int64_t elapsed_ms;
     FailureInfo failure;
     std::string message;
+    uint64_t epoch = 0;
 
     std::string to_string_summary() const {
         std::ostringstream oss;

@@ -42,6 +42,7 @@ private:
     // Execution & accounting metadata
     pid_t pid_;
     int assigned_node_id_;
+    uint64_t dispatch_epoch_;
     std::chrono::system_clock::time_point start_time_;
     std::chrono::system_clock::time_point end_time_;
     int exit_code_;
@@ -93,6 +94,8 @@ public:
     // Execution metadata getters
     pid_t get_pid() const;
     int get_assigned_node_id() const;
+    uint64_t get_dispatch_epoch() const;
+    bool is_active_epoch(uint64_t epoch) const;
     int get_exit_code() const;
     int64_t get_elapsed_time_ms() const;
 

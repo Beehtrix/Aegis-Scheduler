@@ -5,18 +5,24 @@
 #include <algorithm>
 
 void JobMonitor::track(std::shared_ptr<Job> job, std::shared_ptr<Node> node) {
+    uint64_t epoch = job ? job->get_dispatch_epoch() : 0;
+    track(std::move(job), std::move(node), epoch);
+}
+
+void JobMonitor::track(std::shared_ptr<Job> job, std::shared_ptr<Node> node, uint64_t epoch) {
     if (job && node) {
-        tracked_jobs_.push_back(TrackedJob{std::move(job), std::move(node)});
+        tracked_jobs_.push_back(TrackedJob{std::move(job), std::move(node), epoch});
     }
 }
 
 void JobMonitor::track(const Allocation& allocation) {
-    track(allocation.job, allocation.node);
+    uint64_t epoch = allocation.job ? allocation.job->get_dispatch_epoch() : allocation.epoch;
+    track(allocation.job, allocation.node, epoch);
 }
 
 std::vector<MonitoringEvent> JobMonitor::poll() {
     std::vector<MonitoringEvent> events;
-    std::vector<int> finished_job_ids;
+    std::vector<std::pair<int, uint64_t>> finished_keys;
 
     for (auto& tracked : tracked_jobs_) {
         auto& job = tracked.job;
@@ -26,9 +32,26 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
             continue;
         }
 
+        // Commit fence: reject stale/abandoned dispatch epochs (LangX F4/F9 invariant)
+        if (!job->is_active_epoch(tracked.epoch)) {
+            finished_keys.emplace_back(job->get_id(), tracked.epoch);
+            events.push_back(MonitoringEvent{
+                job->get_id(),
+                node->get_id(),
+                node->get_name(),
+                MonitoringEventType::FENCED,
+                -1,
+                0,
+                FailureInfo(),
+                "Stale dispatch epoch fenced; state mutation and resource release skipped",
+                tracked.epoch
+            });
+            continue;
+        }
+
         // 1. Check wall-clock timeout limit if configured
         if (job->get_time_limit_ms() > 0 && job->get_elapsed_time_ms() >= job->get_time_limit_ms()) {
-            finished_job_ids.push_back(job->get_id());
+            finished_keys.emplace_back(job->get_id(), tracked.epoch);
 
             // Send SIGKILL to runaway process
             kill(job->get_pid(), SIGKILL);
@@ -63,7 +86,7 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
 
         if (res > 0) {
             // Process terminated
-            finished_job_ids.push_back(job->get_id());
+            finished_keys.emplace_back(job->get_id(), tracked.epoch);
 
             int exit_code = -1;
             int sig = -1;
@@ -117,7 +140,7 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
             });
         } else {
             // waitpid returned -1 (e.g. ECHILD: process already reaped or invalid)
-            finished_job_ids.push_back(job->get_id());
+            finished_keys.emplace_back(job->get_id(), tracked.epoch);
             FailureInfo failure(FailureType::SYSTEM_ERROR, -1, -1, "Failed to probe process state (ECHILD)");
             job->record_failure(failure);
             node->release(*job);
@@ -135,14 +158,15 @@ std::vector<MonitoringEvent> JobMonitor::poll() {
         }
     }
 
-    // Clean up finished jobs from the tracked active list
-    if (!finished_job_ids.empty()) {
+    // Clean up finished jobs from the tracked active list by (job_id, epoch)
+    if (!finished_keys.empty()) {
         tracked_jobs_.erase(
             std::remove_if(
                 tracked_jobs_.begin(),
                 tracked_jobs_.end(),
-                [&finished_job_ids](const TrackedJob& tj) {
-                    return std::find(finished_job_ids.begin(), finished_job_ids.end(), tj.job->get_id()) != finished_job_ids.end();
+                [&finished_keys](const TrackedJob& tj) {
+                    return std::find(finished_keys.begin(), finished_keys.end(),
+                                     std::make_pair(tj.job->get_id(), tj.epoch)) != finished_keys.end();
                 }
             ),
             tracked_jobs_.end()

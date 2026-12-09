@@ -83,7 +83,7 @@ std::vector<Allocation> Scheduler::schedule_cycle(JobQueue& queue, int64_t head_
         auto chosen_node = select_node(*job);
         if (chosen_node && chosen_node->allocate(*job)) {
             job->mark_running();
-            allocations.push_back(Allocation{job, chosen_node});
+            allocations.push_back(Allocation{job, chosen_node, job->get_dispatch_epoch() + 1});
             scheduled_job_ids.push_back(job->get_id());
         } else if (scheduled_job_ids.empty()) {
             // Highest-priority IDLE job could not be placed

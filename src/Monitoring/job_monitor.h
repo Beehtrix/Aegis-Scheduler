@@ -13,6 +13,7 @@
 struct TrackedJob {
     std::shared_ptr<Job> job;
     std::shared_ptr<Node> node;
+    uint64_t epoch = 0;
 };
 
 /**
@@ -38,6 +39,7 @@ public:
      * @brief Begins tracking an executing job-node allocation.
      */
     void track(std::shared_ptr<Job> job, std::shared_ptr<Node> node);
+    void track(std::shared_ptr<Job> job, std::shared_ptr<Node> node, uint64_t epoch);
     void track(const Allocation& allocation);
 
     /**

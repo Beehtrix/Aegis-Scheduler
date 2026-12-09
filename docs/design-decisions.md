@@ -219,3 +219,15 @@ Added `StateStore` (`src/Persistence/`) to persist and restore `WorkloadProfiler
 **Reason**
 
 Ensures learned workload profiles and pending/quarantined jobs survive scheduler restarts, and replaces static backfill slack guesses with live remaining-time bounds.
+
+---
+
+## Decision 019 — Per-Dispatch Epoch Fencing and Fault-Injection Harness
+
+**Decision**
+
+Added a monotonically increasing `dispatch_epoch_` counter on `Job` propagated through `Allocation`, `TrackedJob`, and `MonitoringEvent`. `JobMonitor::poll()` enforces an epoch commit fence (`Job::is_active_epoch()`), rejecting stale/abandoned dispatches with `MonitoringEventType::FENCED` without mutating job state or double-releasing resources. Added a fault-injection CTest suite (`tests/test_fault_injection.cpp`) covering `SIGKILL`, `SIGSTOP` zombie timeouts, `SIGSTOP`/`SIGCONT` transient pauses, and stale epoch fencing.
+
+**Reason**
+
+Adopted from `Izpiz06/LangX` supervision-fencing patterns to guarantee that late or frozen worker completions can never corrupt retried jobs or double-release compute resources.

@@ -26,6 +26,7 @@ Job::Job(int id,
       state_(JobState::IDLE),
       pid_(-1),
       assigned_node_id_(-1),
+      dispatch_epoch_(0),
       start_time_(),
       end_time_(),
       exit_code_(-1),
@@ -110,6 +111,14 @@ int Job::get_assigned_node_id() const {
     return assigned_node_id_;
 }
 
+uint64_t Job::get_dispatch_epoch() const {
+    return dispatch_epoch_;
+}
+
+bool Job::is_active_epoch(uint64_t epoch) const {
+    return state_ == JobState::RUNNING && dispatch_epoch_ == epoch;
+}
+
 int Job::get_exit_code() const {
     return exit_code_;
 }
@@ -141,6 +150,7 @@ const FailureInfo& Job::get_failure_info() const {
 }
 
 void Job::record_launch(pid_t pid, int node_id) {
+    ++dispatch_epoch_;
     pid_ = pid;
     assigned_node_id_ = node_id;
     start_time_ = std::chrono::system_clock::now();
