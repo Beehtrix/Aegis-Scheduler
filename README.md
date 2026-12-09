@@ -52,7 +52,11 @@ Aegis-Scheduler/
 │   ├── Monitoring/             # Non-blocking waitpid(WNOHANG) monitor & telemetry events
 │   ├── Failure/                # Exit-code/signal/timeout classification & HELD policy
 │   ├── Recovery/               # Automated diagnosis, time-limit bump & retry manager
-│   └── Profiler/               # Online EMA runtime profiler & proactive sizing
+│   ├── Profiler/               # Online EMA runtime profiler & proactive sizing
+│   ├── Topology/               # Real host hardware discovery via libhwloc
+│   ├── Cluster/                # Unified thread-safe ClusterEngine control plane
+│   ├── CLI/                    # Interactive operator shell (sinfo/squeue/submit/hold/cancel)
+│   └── TUI/                    # Live ncurses terminal dashboard with hwloc & resource bars
 ├── tests/                      # CTest unit and integration test suite
 └── docs/                       # Architecture, lifecycle, matchmaking, recovery & research docs
 ```
@@ -64,7 +68,8 @@ Aegis-Scheduler/
 ### Prerequisites
 * CMake >= 3.20
 * C++20 compiler (GCC or Clang)
-* HPX 2.0.0 installed and discoverable via `find_package(HPX REQUIRED)`
+* HPX 2.0.0 (`find_package(HPX REQUIRED)`)
+* `hwloc` and `ncursesw` (`pkg-config`)
 
 ### Build, Test, and Run
 
@@ -72,7 +77,18 @@ Aegis-Scheduler/
 cmake -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
-./build/Aegis_Scheduler
+
+# Launch interactive CLI (default)
+./build/Aegis_Scheduler --cli
+
+# Launch live ncurses hwloc dashboard
+./build/Aegis_Scheduler --tui
+
+# Print discovered hwloc hardware topology
+./build/Aegis_Scheduler --topo
+
+# Run automated HPX end-to-end demonstration
+./build/Aegis_Scheduler --demo
 ```
 
 ---

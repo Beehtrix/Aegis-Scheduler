@@ -195,3 +195,15 @@ Added `WorkloadProfiler` to track per-executable runtime EMA and peak bounds for
 **Reason**
 
 Mitigates walltime underprediction before dispatch (avoiding wasted timeout cycles), prevents starvation of low-priority jobs, and improves cluster utilization when large head-of-line jobs are blocked.
+
+---
+
+## Decision 017 — hwloc Hardware Discovery, Unified ClusterEngine, CLI, and ncurses TUI
+
+**Decision**
+
+Added `HwlocTopology` using `libhwloc` to discover real host sockets, NUMA domains, cores, PUs, caches, and memory, unified the control plane in `ClusterEngine`, and built both an interactive CLI (`AegisCLI`) and an `ncursesw` TUI dashboard (`AegisTUI`).
+
+**Reason**
+
+Grounding local node capacity in real `hwloc` hardware discovery eliminates hardcoded host specs, while an `ncurses` TUI works seamlessly over both local terminals and SSH HPC sessions alongside a scriptable CLI.

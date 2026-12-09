@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(HPX REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(HWLOC REQUIRED hwloc)
+pkg_check_modules(NCURSES REQUIRED ncursesw)
 
 add_library(aegis_core STATIC
         src/Job/job_state.h
@@ -33,7 +36,11 @@ add_library(aegis_core STATIC
         src/Recovery/recovery_manager.h
         src/Recovery/recovery_manager.cpp
         src/Profiler/workload_profiler.h
-        src/Profiler/workload_profiler.cpp)
+        src/Profiler/workload_profiler.cpp
+        src/Topology/hwloc_topology.h
+        src/Topology/hwloc_topology.cpp
+        src/Cluster/cluster_engine.h
+        src/Cluster/cluster_engine.cpp)
 
 target_include_directories(aegis_core PUBLIC
         src/Job
@@ -45,10 +52,28 @@ target_include_directories(aegis_core PUBLIC
         src/Monitoring
         src/Failure
         src/Recovery
-        src/Profiler)
+        src/Profiler
+        src/Topology
+        src/Cluster
+        ${HWLOC_INCLUDE_DIRS})
+
+target_link_libraries(aegis_core PUBLIC ${HWLOC_LIBRARIES})
+
+add_library(aegis_ui STATIC
+        src/CLI/aegis_cli.h
+        src/CLI/aegis_cli.cpp
+        src/TUI/aegis_tui.h
+        src/TUI/aegis_tui.cpp)
+
+target_include_directories(aegis_ui PUBLIC
+        src/CLI
+        src/TUI
+        ${NCURSES_INCLUDE_DIRS})
+
+target_link_libraries(aegis_ui PUBLIC aegis_core ${NCURSES_LIBRARIES})
 
 add_executable(Aegis_Scheduler main.cpp)
-target_link_libraries(Aegis_Scheduler PRIVATE aegis_core HPX::hpx HPX::wrap_main)
+target_link_libraries(Aegis_Scheduler PRIVATE aegis_ui HPX::hpx HPX::wrap_main)
 
 enable_testing()
 
@@ -58,7 +83,8 @@ set(AEGIS_TEST_TARGETS
         test_queue_scheduler
         test_failure_recovery
         test_execution_monitor
-        test_profiler_backfill)
+        test_profiler_backfill
+        test_hwloc_topology)
 
 foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
     add_executable(${TEST_NAME} tests/${TEST_NAME}.cpp)
