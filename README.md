@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Runtime-HPX%202.0.0-6366F1?style=flat-square" alt="HPX 2.0.0" />
   <img src="https://img.shields.io/badge/Topology-hwloc-0EA5E9?style=flat-square" alt="hwloc" />
   <img src="https://img.shields.io/badge/TUI-ncursesw-10B981?style=flat-square" alt="ncursesw" />
-  <img src="https://img.shields.io/badge/Tests-CTest%207%2F7-22C55E?style=flat-square" alt="CTest 7/7" />
+  <img src="https://img.shields.io/badge/Tests-CTest%209%2F9-22C55E?style=flat-square" alt="CTest 9/9" />
   <img src="https://img.shields.io/badge/License-MIT-slate?style=flat-square" alt="License" />
 </p>
 
@@ -56,10 +56,12 @@ RecoveryManager (Automated Retry with Wall-Clock Bump / HELD Quarantine)
 | **HPX Runtime** | Asynchronous task dispatch (`hpx::async`, `hpx::when_all`) and cooperative yielding (`hpx::this_thread::sleep_for`). |
 | **Hardware Topology (`hwloc`)** | Live discovery of sockets, NUMA domains, physical cores, logical PUs, L1/L2/L3 caches, and RAM via `libhwloc`. |
 | **Matchmaking & Policies** | HTCondor-style `Requirements` (node state, partition, features, CPU/Mem/GPU) and `Rank` (`FIRST_FIT`, `BEST_FIT`, `LEAST_LOADED`). |
-| **Backfilling & Aging** | Priority aging (`age_jobs`) to prevent starvation and bounded EASY-style backfilling when head-of-line jobs are blocked. |
+| **Backfilling & Aging** | Priority aging (`age_jobs`) to prevent starvation and dynamic EASY-style backfilling using live remaining-time slack (`estimate_min_remaining_ms`). |
+| **Fault Tolerance & Fencing** | Per-dispatch monotonic epoch fencing (`MonitoringEventType::FENCED`) prevents stale/abandoned workers from corrupting state or double-releasing resources. |
 | **Failure Detection & Recovery** | Classifies exit codes, POSIX signals, and timeouts; routes environmental/timeout faults to `HELD` quarantine with automatic time-limit bumps. |
 | **Online Workload Profiling** | Per-executable Exponential Moving Average (EMA) and peak runtime tracking to proactively adjust underestimated time limits before dispatch. |
-| **Operator Interfaces** | One-shot manual CLI (`exec`, `topo`, `nodes`), interactive REPL (`cli`), and live `ncursesw` dashboard (`tui`). |
+| **State Persistence** | `StateStore` persists and restores `WorkloadProfiler` telemetry and queued/held `Job` records across restarts. |
+| **Operator Interfaces** | One-shot manual CLI (`exec`, `topo`, `nodes`), interactive REPL (`cli` with `save`/`load`/`inspect`/`stats`), and live `ncursesw` dashboard (`tui`). |
 
 ---
 
@@ -87,7 +89,7 @@ Aegis-Scheduler/
 │   ├── Cluster/                # Unified thread-safe ClusterEngine control plane
 │   ├── CLI/                    # Manual & interactive operator shell
 │   └── TUI/                    # Live ncursesw terminal dashboard
-├── tests/                      # CTest unit and integration test suite (7 targets)
+├── tests/                      # CTest unit, persistence & fault-injection suite (9 targets)
 └── docs/                       # Architecture, lifecycle, matchmaking, recovery & research docs
 ```
 
@@ -147,5 +149,5 @@ ctest --test-dir build --output-on-failure
 
 ## Roadmap
 
-1. **Completed**: Single-node & heterogeneous multi-node resource model (CPU, Memory, GPU, partitions, features), HPX asynchronous runtime, `hwloc` discovery, non-blocking monitoring, failure detection, automated recovery, online workload profiling, EASY backfilling, manual CLI, `ncursesw` TUI, and 7 CTest suites.
-2. **Next**: Distributed multi-locality execution over HPX (`hpx::components` worker agents and AGAS/parcelport dispatch), persistent write-ahead job spooling, and Linux `cgroups v2` resource isolation.
+1. **Completed**: Single-node & heterogeneous multi-node resource model (CPU, Memory, GPU, partitions, features), HPX asynchronous runtime, `hwloc` discovery, non-blocking monitoring, per-dispatch epoch fencing, failure detection, automated recovery, online workload profiling, dynamic EASY backfilling, `StateStore` persistence, manual CLI, `ncursesw` TUI, and 9 CTest suites (including `SIGKILL`/`SIGSTOP`/fence fault injection).
+2. **Next**: Distributed multi-locality execution over HPX (`hpx::components` worker agents with `supervision_dispatch` heartbeats and AGAS/parcelport dispatch) and Linux `cgroups v2` resource isolation.

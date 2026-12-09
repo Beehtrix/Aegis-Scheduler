@@ -50,7 +50,8 @@ In production HPC schedulers (such as Slurm's `slurmd`/`slurmstepd` and HTCondor
 Structured telemetry record capturing:
 - `job_id`: Unique identifier of the finished job.
 - `node_id` and `node_name`: The host node where execution took place.
-- `type`: Category (`STARTED`, `COMPLETED`, `FAILED`, `SIGNALED`).
+- `epoch`: The `dispatch_epoch` associated with the tracked launch.
+- `type`: Category (`STARTED`, `COMPLETED`, `FAILED`, `HELD`, `TIMEOUT`, `FENCED`).
 - `exit_code`: Numeric exit status from the operating system.
 - `elapsed_ms`: Wall-clock execution duration in milliseconds.
 - `message`: Diagnostic description.
@@ -58,9 +59,10 @@ Structured telemetry record capturing:
 ### JobMonitor
 
 The tracking engine maintaining active allocations:
-- `track(allocation)`: Registers a running job and its assigned node.
-- `poll()`: Performs a non-blocking check (`waitpid` with `WNOHANG`) across all actively tracked jobs.
-- Automatic Cleanup: Removes terminated jobs from tracking and returns allocated CPU and memory capacity back to the assigned node.
+- `track(allocation)`: Registers a running job, its assigned node, and its active `dispatch_epoch`.
+- `poll()`: Performs a non-blocking check (`waitpid` with `WNOHANG`) across all actively tracked jobs, enforcing the commit fence (`job->is_active_epoch(tracked.epoch)`). Stale epochs emit `MonitoringEventType::FENCED` without mutating state or double-releasing node resources.
+- `estimate_min_remaining_ms()`: Computes live remaining wall-clock time across active time-bounded jobs for dynamic EASY backfilling.
+- Automatic Cleanup: Removes terminated jobs by `(job_id, epoch)` and returns allocated CPU, memory, and GPU capacity back to the assigned node.
 
 ---
 
