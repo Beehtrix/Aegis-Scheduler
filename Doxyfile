@@ -28,7 +28,8 @@ DISABLE_INDEX          = NO
 FULL_SIDEBAR           = NO
 HTML_COLORSTYLE        = LIGHT
 HTML_EXTRA_STYLESHEET  = docs/doxygen/doxygen-awesome.css \
-                         docs/doxygen/doxygen-awesome-sidebar-only.css
+                         docs/doxygen/doxygen-awesome-sidebar-only.css \
+                         docs/doxygen/aegis-neobrutal.css
 
 HAVE_DOT               = YES
 CLASS_GRAPH            = YES
