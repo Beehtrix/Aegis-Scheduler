@@ -10,7 +10,8 @@
  * - IDLE: Job is waiting in queue to be scheduled (HTCondor: IDLE, Slurm: PENDING).
  * - RUNNING: Job is actively executing on allocated resources (HTCondor: RUNNING, Slurm: RUNNING).
  * - COMPLETED: Job finished execution successfully with exit code 0 (HTCondor: COMPLETED, Slurm: COMPLETED).
- * - FAILED: Job terminated with non-zero exit code or runtime failure (HTCondor: HELD/COMPLETED(failed), Slurm: FAILED).
+ * - FAILED: Job terminated with non-zero exit code or runtime failure
+ *   (HTCondor: HELD/COMPLETED(failed), Slurm: FAILED).
  * - HELD: Job is retained in queue but ineligible for scheduling until released (HTCondor: HELD, Slurm: HELD).
  * - CANCELED: Job was explicitly aborted by user/admin (HTCondor: REMOVED, Slurm: CANCELLED).
  */

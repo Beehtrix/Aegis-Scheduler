@@ -71,8 +71,12 @@ int main() {
         sched.add_node(gpu_node);
 
         JobQueue sq;
-        auto ml_job = std::make_shared<Job>(12, "carol", "/bin/true", std::vector<std::string>{}, 4, 4096, 20, 0, 0, 1, "gpu", std::vector<std::string>{"a100"});
-        auto unplaceable = std::make_shared<Job>(13, "dave", "/bin/true", std::vector<std::string>{}, 4, 4096, 10, 0, 0, 4, "gpu", std::vector<std::string>{});
+        auto ml_job = std::make_shared<Job>(
+            12, "carol", "/bin/true", std::vector<std::string>{},
+            4, 4096, 20, 0, 0, 1, "gpu", std::vector<std::string>{"a100"});
+        auto unplaceable = std::make_shared<Job>(
+            13, "dave", "/bin/true", std::vector<std::string>{},
+            4, 4096, 10, 0, 0, 4, "gpu", std::vector<std::string>{});
         sq.submit(ml_job);
         sq.submit(unplaceable);
 

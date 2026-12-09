@@ -247,7 +247,9 @@ void AegisTUI::run(ClusterEngine& engine, std::size_t hpx_worker_threads) {
 
         if (row < job_table_bottom) {
             attron(A_BOLD);
-            mvaddnstr(row++, 2, "ID   OWNER     PRI  CPU/MEM/GPU    STATE      PID     NODE  TIME(ms)  RETRY  COMMAND", max_x - 3);
+            mvaddnstr(row++, 2,
+                      "ID   OWNER     PRI  CPU/MEM/GPU    STATE      PID     NODE  TIME(ms)  RETRY  COMMAND",
+                      max_x - 3);
             attroff(A_BOLD);
         }
 
@@ -310,9 +312,9 @@ void AegisTUI::run(ClusterEngine& engine, std::size_t hpx_worker_threads) {
         // 6. Footer Keybindings
         attron(COLOR_PAIR(6));
         mvhline(max_y - 1, 0, ' ', max_x);
-        mvaddnstr(max_y - 1, 0,
-                  " [s] Submit Sleep  [t] Submit Timeout-Heal  [SPACE] Pause/Run  [n] Step  [p] Policy  [r] Release Held  [d] Drain Node1  [q] Quit",
-                  max_x - 1);
+        const char* footer =
+            " [s] Sleep [t] Timeout [SPACE] Pause [n] Step [p] Policy [r] Release [d] Drain [q] Quit";
+        mvaddnstr(max_y - 1, 0, footer, max_x - 1);
         attroff(COLOR_PAIR(6));
 
         refresh();

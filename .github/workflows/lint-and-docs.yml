@@ -1,0 +1,23 @@
+name: Line Limits and Doxygen Docs
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  lint-and-docs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enforce NOC (line length) and LOC (file length) limits
+        run: python3 scripts/check_limits.py --max-chars 120 --max-lines 500
+
+      - name: Install Doxygen and Graphviz
+        run: sudo apt-get update && sudo apt-get install -y doxygen graphviz
+
+      - name: Build Doxygen Documentation
+        run: doxygen Doxyfile

@@ -216,7 +216,9 @@ void print_job_inspect(const ClusterEngine& engine, int job_id) {
                       << "  Requested      : " << j->get_requested_cpus() << " CPUs, "
                       << j->get_requested_memory() << " MB, "
                       << j->get_requested_gpus() << " GPUs\n"
-                      << "  Partition Req  : " << (j->get_required_partition().empty() ? "(any)" : j->get_required_partition()) << "\n"
+                      << "  Partition Req  : "
+                      << (j->get_required_partition().empty() ? "(any)" : j->get_required_partition())
+                      << "\n"
                       << "  Time Limit     : " << j->get_time_limit_ms() << " ms\n"
                       << "  Assigned Node  : " << j->get_assigned_node_id() << "\n"
                       << "  PID            : " << j->get_pid() << "\n"
@@ -402,13 +404,17 @@ void AegisCLI::run(ClusterEngine& engine, std::size_t hpx_worker_threads) {
             std::cout << (engine.hold_job(id) ? "Job placed on HOLD.\n" : "Failed to hold job (must be IDLE).\n");
         } else if (cmd == "release" && tokens.size() >= 2) {
             int id = std::stoi(tokens[1]);
-            std::cout << (engine.release_job(id) ? "Job released to IDLE.\n" : "Failed to release job (must be HELD).\n");
+            std::cout << (engine.release_job(id)
+                              ? "Job released to IDLE.\n"
+                              : "Failed to release job (must be HELD).\n");
         } else if (cmd == "cancel" && tokens.size() >= 2) {
             int id = std::stoi(tokens[1]);
             std::cout << (engine.cancel_job(id) ? "Cancel requested.\n" : "Failed to cancel job.\n");
         } else if (cmd == "drain" && tokens.size() >= 2) {
             int nid = std::stoi(tokens[1]);
-            std::cout << (engine.set_node_state(nid, NodeState::DRAINING) ? "Node set to DRAINING.\n" : "Node not found.\n");
+            std::cout << (engine.set_node_state(nid, NodeState::DRAINING)
+                              ? "Node set to DRAINING.\n"
+                              : "Node not found.\n");
         } else if (cmd == "ready" && tokens.size() >= 2) {
             int nid = std::stoi(tokens[1]);
             std::cout << (engine.set_node_state(nid, NodeState::READY) ? "Node set to READY.\n" : "Node not found.\n");
@@ -428,7 +434,9 @@ void AegisCLI::run(ClusterEngine& engine, std::size_t hpx_worker_threads) {
             std::cout << (engine.save_state(prefix) ? "Saved state to " + prefix + ".*\n" : "Failed to save state.\n");
         } else if (cmd == "load") {
             std::string prefix = (tokens.size() >= 2) ? tokens[1] : "aegis_state";
-            std::cout << (engine.load_state(prefix) ? "Loaded state from " + prefix + ".*\n" : "Failed to load state.\n");
+            std::cout << (engine.load_state(prefix)
+                              ? "Loaded state from " + prefix + ".*\n"
+                              : "Failed to load state.\n");
         } else if (cmd == "logs") {
             for (const auto& l : engine.get_recent_logs(25)) {
                 std::cout << "  " << l << "\n";

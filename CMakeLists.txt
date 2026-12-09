@@ -96,3 +96,12 @@ foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
     target_link_libraries(${TEST_NAME} PRIVATE aegis_core)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
+
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+    add_custom_target(docs
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Generating Doxygen API documentation into build/docs/html"
+        VERBATIM)
+endif()

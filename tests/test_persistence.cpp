@@ -12,7 +12,9 @@ int main() {
         ClusterEngine engine(SchedulingPolicy::BEST_FIT);
         engine.init_default_cluster(false);
 
-        int j1 = engine.submit_job("alice", "/bin/echo", {"hello", "world"}, 2, 1024, 0, 20, 1500, 1, "local", {"hwloc"});
+        int j1 = engine.submit_job(
+            "alice", "/bin/echo", {"hello", "world"},
+            2, 1024, 0, 20, 1500, 1, "local", {"hwloc"});
         int j2 = engine.submit_job("bob", "/bin/sleep", {"2"}, 1, 512, 0, 10, 500, 2);
         engine.hold_job(j2);
         assert(j1 == 1 && j2 == 2);

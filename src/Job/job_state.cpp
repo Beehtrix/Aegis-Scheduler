@@ -43,7 +43,8 @@ bool is_valid_transition(JobState from, JobState to) {
                    to == JobState::CANCELED;
 
         case JobState::RUNNING:
-            // A running job can finish normally (COMPLETED), fail (FAILED), be put on hold (HELD), or canceled (CANCELED)
+            // A running job can finish normally (COMPLETED), fail (FAILED),
+            // be put on hold (HELD), or be canceled (CANCELED).
             return to == JobState::COMPLETED ||
                    to == JobState::FAILED ||
                    to == JobState::HELD ||

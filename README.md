@@ -104,12 +104,18 @@ Aegis-Scheduler/
 * HPX 2.0.0 (`find_package(HPX REQUIRED)`)
 * `hwloc` and `ncursesw` (`pkg-config`)
 
-### Build & Test
+### Build, Test & Docs
 
 ```bash
 cmake -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure
+
+# Enforce line-length (NOC <= 120) and file-length (LOC <= 500) limits
+python3 scripts/check_limits.py --max-chars 120 --max-lines 500
+
+# Generate Doxygen HTML documentation (requires doxygen + graphviz)
+doxygen Doxyfile
 ```
 
 ### Usage Modes
