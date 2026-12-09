@@ -1,6 +1,6 @@
 #include "workload_profiler.h"
 #include "scheduler.h"
-#include <cassert>
+#include "test_common.h"
 #include <iostream>
 #include <memory>
 
@@ -15,24 +15,24 @@ int main() {
     // Manually test with a job whose elapsed time is 0 or >0; record_outcome tracks stats
     profiler.record_outcome(prev);
     const WorkloadStats* st = profiler.get_stats("/bin/sleep");
-    assert(st != nullptr);
-    assert(st->total_runs == 1);
-    assert(st->completions == 1);
-    assert(st->failure_rate() == 0.0);
+    AEGIS_CHECK(st != nullptr);
+    AEGIS_CHECK(st->total_runs == 1);
+    AEGIS_CHECK(st->completions == 1);
+    AEGIS_CHECK(st->failure_rate() == 0.0);
 
     // Record a timeout job to verify timeout count
     Job timed_out(2, "bob", "/bin/compute", {}, 1, 512, 10, 400, 1);
     timed_out.record_launch(101, 1);
     timed_out.record_hold(FailureInfo(FailureType::TIMEOUT, 137, 9, "Timeout"));
     profiler.record_outcome(timed_out);
-    assert(profiler.get_stats("/bin/compute")->timeouts == 1);
+    AEGIS_CHECK(profiler.get_stats("/bin/compute")->timeouts == 1);
 
     // 2. Priority aging in JobQueue
     JobQueue aq;
     auto low = std::make_shared<Job>(10, "u1", "/bin/true", std::vector<std::string>{}, 1, 512, 10);
     aq.submit(low);
     aq.age_jobs(5);
-    assert(low->get_priority() == 15);
+    AEGIS_CHECK(low->get_priority() == 15);
 
     // 3. EASY Backfilling in Scheduler
     auto node = std::make_shared<Node>(1, "n1", 4, 4096);
@@ -57,9 +57,9 @@ int main() {
     bq.submit(small_unbounded);
 
     auto allocs = sched.schedule_cycle(bq, 500 /* slack_ms */);
-    assert(allocs.size() == 1);
-    assert(allocs[0].job->get_id() == 21);
-    assert(bq.size() == 3); // big_head, small_too_long, small_unbounded remain queued
+    AEGIS_CHECK(allocs.size() == 1);
+    AEGIS_CHECK(allocs[0].job->get_id() == 21);
+    AEGIS_CHECK(bq.size() == 3); // big_head, small_too_long, small_unbounded remain queued
 
     std::cout << "test_profiler_backfill passed\n";
     return 0;

@@ -1,6 +1,6 @@
 #include "state_store.h"
 #include "cluster_engine.h"
-#include <cassert>
+#include "test_common.h"
 #include <cstdio>
 #include <iostream>
 
@@ -17,7 +17,7 @@ int main() {
             2, 1024, 0, 20, 1500, 1, "local", {"hwloc"});
         int j2 = engine.submit_job("bob", "/bin/sleep", {"2"}, 1, 512, 0, 10, 500, 2);
         engine.hold_job(j2);
-        assert(j1 == 1 && j2 == 2);
+        AEGIS_CHECK(j1 == 1 && j2 == 2);
 
         // Record profiler telemetry via StateStore directly
         WorkloadProfiler prof;
@@ -29,29 +29,29 @@ int main() {
         st.max_runtime_ms = 1100;
         prof.import_stats("/bin/sleep", st);
 
-        assert(StateStore::save_profiler(prefix + ".profiler", prof.get_all_stats()));
-        assert(StateStore::save_jobs(prefix + ".jobs", engine.get_all_jobs()));
+        AEGIS_CHECK(StateStore::save_profiler(prefix + ".profiler", prof.get_all_stats()));
+        AEGIS_CHECK(StateStore::save_jobs(prefix + ".jobs", engine.get_all_jobs()));
     }
 
     // 2. Load into a fresh ClusterEngine and verify restoration
     {
         ClusterEngine restored(SchedulingPolicy::BEST_FIT);
         restored.init_default_cluster(false);
-        assert(restored.load_state(prefix));
+        AEGIS_CHECK(restored.load_state(prefix));
 
         auto jobs = restored.get_all_jobs();
-        assert(jobs.size() == 2);
-        assert(jobs[0]->get_state() == JobState::IDLE);
-        assert(jobs[0]->get_arguments().size() == 2);
-        assert(jobs[0]->get_required_partition() == "local");
-        assert(jobs[1]->get_state() == JobState::HELD);
-        assert(restored.pending_count() == 1);
-        assert(restored.held_count() == 1);
+        AEGIS_CHECK(jobs.size() == 2);
+        AEGIS_CHECK(jobs[0]->get_state() == JobState::IDLE);
+        AEGIS_CHECK(jobs[0]->get_arguments().size() == 2);
+        AEGIS_CHECK(jobs[0]->get_required_partition() == "local");
+        AEGIS_CHECK(jobs[1]->get_state() == JobState::HELD);
+        AEGIS_CHECK(restored.pending_count() == 1);
+        AEGIS_CHECK(restored.held_count() == 1);
 
         auto snap = restored.get_profiler_snapshot();
-        assert(snap.count("/bin/sleep") == 1);
-        assert(snap["/bin/sleep"].timeouts == 1);
-        assert(snap["/bin/sleep"].max_runtime_ms == 1100);
+        AEGIS_CHECK(snap.count("/bin/sleep") == 1);
+        AEGIS_CHECK(snap["/bin/sleep"].timeouts == 1);
+        AEGIS_CHECK(snap["/bin/sleep"].max_runtime_ms == 1100);
     }
 
     // Cleanup temp files

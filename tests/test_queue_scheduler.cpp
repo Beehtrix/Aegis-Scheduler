@@ -1,6 +1,6 @@
 #include "job_queue.h"
 #include "scheduler.h"
-#include <cassert>
+#include "test_common.h"
 #include <iostream>
 #include <memory>
 
@@ -17,12 +17,12 @@ int main() {
     q.submit(j3);
     q.submit(j4);
 
-    assert(q.size() == 4);
-    assert(q.pop()->get_id() == 2); // priority 50, submitted first
-    assert(q.pop()->get_id() == 3); // priority 50, submitted second
-    assert(q.pop()->get_id() == 1); // priority 10
-    assert(q.pop()->get_id() == 4); // priority 5
-    assert(q.empty());
+    AEGIS_CHECK(q.size() == 4);
+    AEGIS_CHECK(q.pop()->get_id() == 2); // priority 50, submitted first
+    AEGIS_CHECK(q.pop()->get_id() == 3); // priority 50, submitted second
+    AEGIS_CHECK(q.pop()->get_id() == 1); // priority 10
+    AEGIS_CHECK(q.pop()->get_id() == 4); // priority 5
+    AEGIS_CHECK(q.empty());
 
     // 2. Scheduler BEST_FIT (bin-packing) vs LEAST_LOADED (spread)
     {
@@ -38,10 +38,10 @@ int main() {
         sq.submit(fit_job);
 
         auto allocs = best_fit.schedule_cycle(sq);
-        assert(allocs.size() == 1);
-        assert(allocs[0].node->get_id() == 1); // BEST_FIT picks small_node despite large_node being first
-        assert(fit_job->get_state() == JobState::RUNNING);
-        assert(sq.empty());
+        AEGIS_CHECK(allocs.size() == 1);
+        AEGIS_CHECK(allocs[0].node->get_id() == 1); // BEST_FIT picks small_node despite large_node being first
+        AEGIS_CHECK(fit_job->get_state() == JobState::RUNNING);
+        AEGIS_CHECK(sq.empty());
     }
 
     {
@@ -57,8 +57,8 @@ int main() {
         sq.submit(spread_job);
 
         auto allocs = least_loaded.schedule_cycle(sq);
-        assert(allocs.size() == 1);
-        assert(allocs[0].node->get_id() == 2); // LEAST_LOADED picks node_b
+        AEGIS_CHECK(allocs.size() == 1);
+        AEGIS_CHECK(allocs[0].node->get_id() == 2); // LEAST_LOADED picks node_b
     }
 
     // 3. GPU + Feature constraint filtering
@@ -81,11 +81,11 @@ int main() {
         sq.submit(unplaceable);
 
         auto allocs = sched.schedule_cycle(sq);
-        assert(allocs.size() == 1);
-        assert(allocs[0].job->get_id() == 12);
-        assert(allocs[0].node->get_id() == 2);
-        assert(sq.size() == 1); // job 13 remains pending
-        assert(sq.peek()->get_id() == 13);
+        AEGIS_CHECK(allocs.size() == 1);
+        AEGIS_CHECK(allocs[0].job->get_id() == 12);
+        AEGIS_CHECK(allocs[0].node->get_id() == 2);
+        AEGIS_CHECK(sq.size() == 1); // job 13 remains pending
+        AEGIS_CHECK(sq.peek()->get_id() == 13);
     }
 
     std::cout << "test_queue_scheduler passed\n";
