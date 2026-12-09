@@ -157,3 +157,19 @@ doxygen Doxyfile
 
 1. **Completed**: Single-node & heterogeneous multi-node resource model (CPU, Memory, GPU, partitions, features), HPX asynchronous runtime, `hwloc` discovery, non-blocking monitoring, per-dispatch epoch fencing, failure detection, automated recovery, online workload profiling, dynamic EASY backfilling, `StateStore` persistence, manual CLI, `ncursesw` TUI, and 9 CTest suites (including `SIGKILL`/`SIGSTOP`/fence fault injection).
 2. **Next**: Distributed multi-locality execution over HPX (`hpx::components` worker agents with `supervision_dispatch` heartbeats and AGAS/parcelport dispatch) and Linux `cgroups v2` resource isolation.
+
+---
+
+## References & Related Repositories
+
+### Production HPC Schedulers (Conceptual Models)
+* **HTCondor** ([htcondor/htcondor](https://github.com/htcondor/htcondor) | [Docs](https://htcondor.readthedocs.io/)) — Job ClassAd model, `JobStatus` lifecycle (`IDLE`, `RUNNING`, `HELD`, `COMPLETED`, `REMOVED`), `Requirements`/`Rank` matchmaking, `HoldReason` quarantine, and retry policies.
+* **Slurm** ([SchedMD/slurm](https://github.com/SchedMD/slurm) | [Docs](https://slurm.schedmd.com/)) — Consumable resource accounting (`TRES`), node operational states (`READY`, `DRAINING`, `DOWN`), priority aging, and EASY backfilling.
+
+### Runtime & System Libraries
+* **HPX** ([STEllAR-GROUP/hpx](https://github.com/STEllAR-GROUP/hpx) | [Docs](https://hpx-docs.stellar-group.org/)) — C++20 Asynchronous Many-Task (AMT) runtime powering concurrent task dispatch (`hpx::async`, `hpx::when_all`) and cooperative scheduling.
+* **hwloc** ([open-mpi/hwloc](https://github.com/open-mpi/hwloc)) — Hardware locality discovery for sockets, NUMA domains, physical cores, logical PUs, cache hierarchy, and RAM.
+* **ncursesw** — Terminal UI library powering the live `tui` dashboard.
+
+### Fault Tolerance & Supervision Inspiration
+* **LangX** ([Izpiz06/LangX](https://github.com/Izpiz06/LangX)) — Inspiration for per-dispatch monotonic epoch fencing, coordinator commit-fence semantics, HPX `supervision_dispatch` patterns, and the `F0`–`F9` fault-injection test matrix (`SIGKILL`, `SIGSTOP`/`SIGCONT`, stale epoch rejection).
