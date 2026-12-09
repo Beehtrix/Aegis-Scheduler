@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new scheduler, runtime, or CLI/TUI capability
+title: "[Feature]: "
+labels: [ "enhancement" ]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What capability or improvement are you proposing?
+    validations:
+      required: true
+  - type: textarea
+    id: hpc-context
+    attributes:
+      label: HPC Scheduler Context
+      description: Which production concept (Slurm, HTCondor, HPX, hwloc) or Aegis doc does this align with?
+    validations:
+      required: false
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed Scope & Acceptance Criteria
+      description: Affected components in src/ and tests/.
+    validations:
+      required: true

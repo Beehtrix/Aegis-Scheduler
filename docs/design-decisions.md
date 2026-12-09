@@ -230,4 +230,4 @@ Added a monotonically increasing `dispatch_epoch_` counter on `Job` propagated t
 
 **Reason**
 
-Adopted from `Izpiz06/LangX` supervision-fencing patterns to guarantee that late or frozen worker completions can never corrupt retried jobs or double-release compute resources.
+Adopted from `RohanOnKeys/LangX` supervision-fencing patterns to guarantee that late or frozen worker completions can never corrupt retried jobs or double-release compute resources.

@@ -101,8 +101,21 @@ Aegis-Scheduler/
 
 * CMake >= 3.20
 * C++20 compiler (GCC or Clang)
-* HPX 2.0.0 (`find_package(HPX REQUIRED)`)
-* `hwloc` and `ncursesw` (`pkg-config`)
+* `pkg-config`, `hwloc`, and `ncursesw`
+* Optional: HPX 2.0.0 (`find_package(HPX)`) for the full `Aegis_Scheduler` runtime binary
+
+Install system dependencies:
+
+```bash
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y cmake g++ pkg-config libhwloc-dev libncurses-dev
+
+# macOS (Homebrew)
+brew install cmake pkg-config hwloc ncurses
+
+# vcpkg
+vcpkg install hwloc ncurses
+```
 
 ### Build, Test & Docs
 
@@ -172,4 +185,4 @@ doxygen Doxyfile
 * **ncursesw** — Terminal UI library powering the live `tui` dashboard.
 
 ### Fault Tolerance & Supervision Inspiration
-* **LangX** ([Izpiz06/LangX](https://github.com/Izpiz06/LangX)) — Inspiration for per-dispatch monotonic epoch fencing, coordinator commit-fence semantics, HPX `supervision_dispatch` patterns, and the `F0`–`F9` fault-injection test matrix (`SIGKILL`, `SIGSTOP`/`SIGCONT`, stale epoch rejection).
+* **LangX** ([RohanOnKeys/LangX](https://github.com/RohanOnKeys/LangX)) — Inspiration for per-dispatch monotonic epoch fencing, coordinator commit-fence semantics, HPX `supervision_dispatch` patterns, and the `F0`–`F9` fault-injection test matrix (`SIGKILL`, `SIGSTOP`/`SIGCONT`, stale epoch rejection).

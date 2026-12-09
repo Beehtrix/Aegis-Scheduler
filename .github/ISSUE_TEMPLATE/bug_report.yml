@@ -1,0 +1,45 @@
+name: Bug Report
+description: File a bug report for Aegis Scheduler
+title: "[Bug]: "
+labels: [ "bug" ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug in Aegis Scheduler. Please provide the environment details below.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of what happened vs. what you expected.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating System
+      placeholder: "e.g., Ubuntu 24.04 x86_64"
+    validations:
+      required: true
+  - type: input
+    id: compiler
+    attributes:
+      label: Compiler & Version
+      placeholder: "e.g., g++ 15.2.0 or clang++ 21.1.8"
+    validations:
+      required: true
+  - type: input
+    id: hwloc
+    attributes:
+      label: hwloc & HPX Versions
+      placeholder: "e.g., hwloc 2.13.0, HPX 2.0.0 (or not installed)"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Exact commands, CLI inputs, or CTest target that triggers the issue.
+      render: bash
+    validations:
+      required: true
