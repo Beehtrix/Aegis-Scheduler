@@ -1,0 +1,152 @@
+/* Aegis Scheduler - Clean Academic Slate Theme with Times New Roman */
+
+:root,
+html,
+html:not(.light-mode) {
+    /* Typography */
+    --font-family: "Times New Roman", Times, Georgia, serif;
+    --font-family-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    /* Cohesive, non-overlapping high-contrast palette */
+    --primary-color: #0969da;
+    --primary-dark-color: #0550ae;
+    --primary-light-color: #54aeff;
+
+    --page-background-color: #ffffff;
+    --page-foreground-color: #1f2328;
+    --page-secondary-foreground-color: #59636e;
+    --separator-color: #d0d7de;
+
+    --side-nav-background: #f6f8fa;
+    --side-nav-foreground: #1f2328;
+    --toc-background: #f6f8fa;
+    --toc-foreground: #1f2328;
+
+    --header-background: #ffffff;
+    --header-foreground: #1f2328;
+
+    --searchbar-background: #f6f8fa;
+    --searchbar-foreground: #1f2328;
+
+    --menu-focus-foreground: #ffffff;
+    --menu-focus-background: #0969da;
+    --menu-selected-background: #ddf4ff;
+
+    --tablehead-background: #f6f8fa;
+    --tablehead-foreground: #1f2328;
+
+    --code-background: #f6f8fa;
+    --code-foreground: #1f2328;
+
+    --fragment-background: #f6f8fa;
+    --fragment-foreground: #1f2328;
+    --fragment-keyword: #cf222e;
+    --fragment-keywordtype: #8250df;
+    --fragment-keywordflow: #cf222e;
+    --fragment-token: #0a3069;
+    --fragment-comment: #6e7781;
+    --fragment-link: #0969da;
+    --fragment-preprocessor: #953800;
+    --fragment-linenumber-color: #6e7781;
+    --fragment-linenumber-background: #f6f8fa;
+    --fragment-linenumber-border: #d0d7de;
+
+    --blockquote-background: #f6f8fa;
+    --blockquote-foreground: #59636e;
+}
+
+/* Lock light academic palette even when OS/browser prefers dark */
+@media (prefers-color-scheme: dark) {
+    html:not(.light-mode) {
+        --page-background-color: #ffffff;
+        --page-foreground-color: #1f2328;
+        --page-secondary-foreground-color: #59636e;
+        --separator-color: #d0d7de;
+        --side-nav-background: #f6f8fa;
+        --side-nav-foreground: #1f2328;
+        --toc-background: #f6f8fa;
+        --toc-foreground: #1f2328;
+        --header-background: #ffffff;
+        --header-foreground: #1f2328;
+        --searchbar-background: #f6f8fa;
+        --searchbar-foreground: #1f2328;
+        --code-background: #f6f8fa;
+        --code-foreground: #1f2328;
+        --fragment-background: #f6f8fa;
+        --fragment-foreground: #1f2328;
+        --tablehead-background: #f6f8fa;
+        --tablehead-foreground: #1f2328;
+    }
+}
+
+html,
+body {
+    background-color: #ffffff !important;
+    color: #1f2328 !important;
+    font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+#top,
+#titlearea,
+#side-nav,
+.contents,
+.contents p,
+.contents li,
+.contents td,
+.contents th,
+.memdoc,
+.memdoc p,
+h1, h2, h3, h4, .title {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    color: #1f2328;
+}
+
+#top,
+#titlearea {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #d0d7de;
+}
+
+#side-nav {
+    background-color: #f6f8fa !important;
+    border-right: 1px solid #d0d7de;
+}
+
+#nav-tree .selected {
+    background-color: #ddf4ff !important;
+    color: #0969da !important;
+}
+
+#nav-tree .selected a {
+    color: #0969da !important;
+    font-weight: 600;
+}
+
+code,
+pre,
+.fragment,
+.memproto,
+.memname {
+    font-family: var(--font-family-monospace);
+}
+
+.memproto {
+    background-color: #f6f8fa !important;
+    color: #1f2328 !important;
+    border-bottom: 1px solid #d0d7de;
+}
+
+.memdoc {
+    background-color: #ffffff !important;
+}
+
+div.fragment {
+    background-color: #f6f8fa !important;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+}
+
+a,
+a.el {
+    color: #0969da;
+}
