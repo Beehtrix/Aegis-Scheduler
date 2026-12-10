@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/Topology-hwloc-0EA5E9?style=flat-square" alt="hwloc" />
   <img src="https://img.shields.io/badge/TUI-ncursesw-10B981?style=flat-square" alt="ncursesw" />
   <img src="https://img.shields.io/badge/Tests-CTest%209%2F9-22C55E?style=flat-square" alt="CTest 9/9" />
+  <a href="https://izpiz06.github.io/Aegis-Scheduler/index.html"><img src="https://img.shields.io/badge/Docs-Doxygen%20Pages-0EA5E9?style=flat-square" alt="Doxygen Docs" /></a>
   <img src="https://img.shields.io/badge/License-MIT-slate?style=flat-square" alt="License" />
 </p>
 
@@ -155,6 +156,7 @@ doxygen Doxyfile
 
 ## Documentation
 
+* **[Live API & Architecture Docs (Doxygen)](https://izpiz06.github.io/Aegis-Scheduler/index.html)**
 * [Architecture Overview](docs/architecture.md)
 * [Job Model](docs/job-model.md) and [Job Lifecycle](docs/job-lifecycle.md)
 * [Node & Resource Model](docs/node-model.md)
