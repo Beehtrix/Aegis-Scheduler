@@ -186,3 +186,11 @@ doxygen Doxyfile
 
 ### Fault Tolerance & Supervision Inspiration
 * **LangX** ([RohanOnKeys/LangX](https://github.com/RohanOnKeys/LangX)) — Inspiration for per-dispatch monotonic epoch fencing, coordinator commit-fence semantics, HPX `supervision_dispatch` patterns, and the `F0`–`F9` fault-injection test matrix (`SIGKILL`, `SIGSTOP`/`SIGCONT`, stale epoch rejection).
+
+---
+
+## Contact
+
+For questions, research collaborations, or security/conduct reports, contact the maintainer (`@Izpiz06`):
+* `mdizaan1192@gmail.com`
+* `izpizdev@gmail.com`
