@@ -1,5 +1,6 @@
 #include "aegis_cli.h"
 #include "cluster_engine.h"
+#include "job.h"
 #include "test_common.h"
 
 #include <memory>
@@ -26,6 +27,13 @@ std::unique_ptr<ClusterEngine> engine_with_node() {
     return engine;
 }
 
+// The one job the engine holds, so its parsed values can be inspected.
+std::shared_ptr<Job> only_job(ClusterEngine& engine) {
+    const auto jobs = engine.get_all_jobs();
+    AEGIS_CHECK(jobs.size() == 1);
+    return jobs.front();
+}
+
 } // namespace
 
 int main() {
@@ -37,7 +45,16 @@ int main() {
             "--limit", "60000", "--retries", "1", "--part", "batch",
             "--feat", "ssd", "--", "/bin/true"}));
         AEGIS_CHECK(rc == 0);
-        AEGIS_CHECK(engine->get_all_jobs().size() == 1);
+        const auto job = only_job(*engine);
+        AEGIS_CHECK(job->get_requested_cpus() == 2);
+        AEGIS_CHECK(job->get_requested_memory() == 1024);
+        AEGIS_CHECK(job->get_requested_gpus() == 0);
+        AEGIS_CHECK(job->get_priority() == 5);
+        AEGIS_CHECK(job->get_time_limit_ms() == 60000);
+        AEGIS_CHECK(job->get_max_retries() == 1);
+        AEGIS_CHECK(job->get_required_partition() == "batch");
+        AEGIS_CHECK(job->get_required_features() == std::vector<std::string>{"ssd"});
+        AEGIS_CHECK(job->get_executable() == "/bin/true");
     }
 
     // The short aliases parse the same way.
@@ -48,6 +65,15 @@ int main() {
             "--time-limit", "60000", "--partition", "batch",
             "--feature", "ssd", "--", "/bin/true"}));
         AEGIS_CHECK(rc == 0);
+        const auto job = only_job(*engine);
+        AEGIS_CHECK(job->get_requested_cpus() == 1);
+        AEGIS_CHECK(job->get_requested_memory() == 256);
+        AEGIS_CHECK(job->get_requested_gpus() == 0);
+        AEGIS_CHECK(job->get_priority() == 3);
+        AEGIS_CHECK(job->get_time_limit_ms() == 60000);
+        AEGIS_CHECK(job->get_max_retries() == 0);
+        AEGIS_CHECK(job->get_required_partition() == "batch");
+        AEGIS_CHECK(job->get_required_features() == std::vector<std::string>{"ssd"});
     }
 
     // A non-zero exit of the child process is passed back as the return code.
