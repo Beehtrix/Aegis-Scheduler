@@ -139,13 +139,17 @@ set(AEGIS_TEST_TARGETS
         test_profiler_backfill
         test_hwloc_topology
         test_persistence
-        test_fault_injection)
+        test_fault_injection
+        test_cli)
 
 foreach(TEST_NAME ${AEGIS_TEST_TARGETS})
     add_executable(${TEST_NAME} tests/${TEST_NAME}.cpp)
     target_link_libraries(${TEST_NAME} PRIVATE aegis_core)
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
+
+# The CLI lives in aegis_ui (it needs ncurses), so its test links that target too.
+target_link_libraries(test_cli PRIVATE aegis_ui)
 
 find_package(Doxygen QUIET)
 if(DOXYGEN_FOUND)
